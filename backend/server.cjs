@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const pool = require("./db.js");
 const bcrypt = require("bcryptjs");
 const { answerCampusQuery } = require("./campusAssistantService.cjs");
-const { startPolling } = require("./bot.js");
+const { startPolling } = require("./bot.cjs");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
