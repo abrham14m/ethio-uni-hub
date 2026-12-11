@@ -52,7 +52,6 @@ function App() {
     <div>
       <nav className="navbar">
         <div className="nav-logo" onClick={() => setPage("home")} style={{ cursor: 'pointer' }}>
-          {/* የፋይሉ ትክክለኛ ስም መጠቀም አለብን */}
           <img src="/injibara-logo.png.jpg" alt="INU Logo" style={{ height: '45px', marginRight: '10px', verticalAlign: 'middle' }} onError={(e) => e.target.style.display = 'none'} />
           INU Hub
         </div>
@@ -86,11 +85,11 @@ function App() {
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
               <div className="gallery-item">
-                <img src="/cb12.jpg" alt="Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/download.jpg" alt="Main Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Main Campus Gate</div>
               </div>
               <div className="gallery-item">
-                <img src="/maxresdefault.jpg" alt="Campus View" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/maxresdefault.jpg" alt="Campus Life" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Campus Life</div>
               </div>
               <div className="gallery-item">
@@ -98,7 +97,7 @@ function App() {
                 <div className="gallery-caption">Students</div>
               </div>
               <div className="gallery-item">
-                <img src="/INU_Conference_01.png" alt="Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/INU_Conference_01.png" alt="International Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">International Conference</div>
               </div>
             </div>
