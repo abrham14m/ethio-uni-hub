@@ -31,6 +31,28 @@ function App() {
   const [headDept, setHeadDept] = useState("");
   const [departmentsList, setDepartmentsList] = useState([]);
 
+  // Head Forms State
+  const [teacherName, setTeacherName] = useState("");
+  const [teacherId, setTeacherId] = useState("");
+  const [teacherPassword, setTeacherPassword] = useState("");
+  const [teacherDept, setTeacherDept] = useState("");
+
+  const [studentName, setStudentName] = useState("");
+  const [studentId, setStudentId] = useState("");
+  const [studentPassword, setStudentPassword] = useState("");
+  const [studentDept, setStudentDept] = useState("");
+
+  const [courseCode, setCourseCode] = useState("");
+  const [courseName, setCourseName] = useState("");
+  const [creditHours, setCreditHours] = useState("");
+  const [courseDept, setCourseDept] = useState("");
+
+  const [assignTeacherId, setAssignTeacherId] = useState("");
+  const [assignCourseCode, setAssignCourseCode] = useState("");
+  const [assignDept, setAssignDept] = useState("");
+
+  const [gradesList, setGradesList] = useState([]);
+
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
 
@@ -165,6 +187,75 @@ function App() {
       setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm("");
       fetchDepartments(user.college_id);
     } catch (err) { alert("Head መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleRegisterTeacher = async (e) => {
+    e.preventDefault();
+    if (!teacherDept) {
+      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
+      return;
+    }
+    try {
+      await apiFetch("/api/register-teacher", {
+        method: "POST",
+        body: JSON.stringify({ teacher_name: teacherName, teacher_id: teacherId, password: teacherPassword, dept_name: teacherDept, college_id: user.college_id }),
+      });
+      alert("Teacher በተሳካ ሁኔታ ተመዝግቧል!");
+      setTeacherName(""); setTeacherId(""); setTeacherPassword(""); setTeacherDept(""); setActiveForm("");
+    } catch (err) { alert("Teacher መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleRegisterStudent = async (e) => {
+    e.preventDefault();
+    if (!studentDept) {
+      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
+      return;
+    }
+    try {
+      await apiFetch("/api/register-student", {
+        method: "POST",
+        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_name: studentDept }),
+      });
+      alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
+      setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentDept(""); setActiveForm("");
+    } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleRegisterCourse = async (e) => {
+    e.preventDefault();
+    if (!courseDept) {
+      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
+      return;
+    }
+    try {
+      await apiFetch("/api/register-course", {
+        method: "POST",
+        body: JSON.stringify({ course_code: courseCode, course_name: courseName, credit_hours: creditHours, dept_id: courseDept }),
+      });
+      alert("ኮርስ በተሳካ ሁኔታ ተመዝግቧል!");
+      setCourseCode(""); setCourseName(""); setCreditHours(""); setCourseDept(""); setActiveForm("");
+    } catch (err) { alert("ኮርስ መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleAssignCourse = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/assign-course", {
+        method: "POST",
+        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_name: assignDept }),
+      });
+      alert("ኮርስ ለመምህር በተሳካ ሁኔታ ተመድቧል!");
+      setAssignTeacherId(""); setAssignCourseCode(""); setAssignDept(""); setActiveForm("");
+    } catch (err) { alert("ኮርስ መመደብ አልተቻለም፡ " + err.message); }
+  };
+
+  const fetchGrades = async (deptName) => {
+    try {
+      const data = await apiFetch(`/api/student-grades?dept_name=${deptName}`);
+      setGradesList(data.grades || []);
+    } catch (err) {
+      console.error("Failed to fetch grades:", err);
+    }
   };
 
   const handlePostNews = async (e) => {
@@ -424,7 +515,12 @@ function App() {
                   )}
                   {user.role === "head" && (
                     <>
-                      <button className="dash-action-btn" onClick={() => alert("Register Teacher")}>Register Teacher</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("registerTeacher")}>Register Teacher</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("registerStudent")}>Register Student</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("registerCourse")}>Register Course</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("assignCourse")}>Assign Course</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("viewGrades")}>View Grades</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("manageTeachers")}>Manage Teachers</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
@@ -447,6 +543,7 @@ function App() {
               )}
             </div>
 
+            {/* Forms */}
             {activeForm === "registerDean" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Register a New Dean</h3>
@@ -509,15 +606,131 @@ function App() {
               </div>
             )}
 
-            {activeForm === "viewDepartments" && (
+            {activeForm === "registerTeacher" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
-                <h3 style={{ color: '#facc15' }}>My Departments</h3>
-                <ul>
-                  {departmentsList.length > 0 ? departmentsList.map((d) => (
-                    <li key={d.dept_id}>{d.dept_name} (Head: {d.head_id || 'Unassigned'})</li>
-                  )) : <p>No departments registered yet.</p>}
-                </ul>
-                <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Close</button>
+                <h3 style={{ color: '#facc15' }}>Register a New Teacher</h3>
+                <form onSubmit={handleRegisterTeacher} className="admin-form">
+                  <input type="text" placeholder="Teacher Full Name" value={teacherName} onChange={(e) => setTeacherName(e.target.value)} required />
+                  <input type="text" placeholder="Teacher ID (e.g. TCH001)" value={teacherId} onChange={(e) => setTeacherId(e.target.value)} required />
+                  <input type="password" placeholder="Password" value={teacherPassword} onChange={(e) => setTeacherPassword(e.target.value)} required />
+                  <select value={teacherDept} onChange={(e) => setTeacherDept(e.target.value)} required>
+                    <option value="">Select Department</option>
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
+                    ))}
+                  </select>
+                  <button type="submit" className="btn-admin">Register Teacher</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "registerStudent" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Register a New Student</h3>
+                <form onSubmit={handleRegisterStudent} className="admin-form">
+                  <input type="text" placeholder="Student Full Name" value={studentName} onChange={(e) => setStudentName(e.target.value)} required />
+                  <input type="text" placeholder="Student ID (e.g. STU001)" value={studentId} onChange={(e) => setStudentId(e.target.value)} required />
+                  <input type="password" placeholder="Password" value={studentPassword} onChange={(e) => setStudentPassword(e.target.value)} required />
+                  <select value={studentDept} onChange={(e) => setStudentDept(e.target.value)} required>
+                    <option value="">Select Department</option>
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
+                    ))}
+                  </select>
+                  <button type="submit" className="btn-admin">Register Student</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "registerCourse" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Register a New Course</h3>
+                <form onSubmit={handleRegisterCourse} className="admin-form">
+                  <input type="text" placeholder="Course Code (e.g. IT101)" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required />
+                  <input type="text" placeholder="Course Name" value={courseName} onChange={(e) => setCourseName(e.target.value)} required />
+                  <input type="number" placeholder="Credit Hours" value={creditHours} onChange={(e) => setCreditHours(e.target.value)} required />
+                  <select value={courseDept} onChange={(e) => setCourseDept(e.target.value)} required>
+                    <option value="">Select Department</option>
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_id}>{d.dept_name}</option>
+                    ))}
+                  </select>
+                  <button type="submit" className="btn-admin">Register Course</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "assignCourse" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Assign Course to Teacher</h3>
+                <form onSubmit={handleAssignCourse} className="admin-form">
+                  <input type="text" placeholder="Teacher ID" value={assignTeacherId} onChange={(e) => setAssignTeacherId(e.target.value)} required />
+                  <input type="text" placeholder="Course Code" value={assignCourseCode} onChange={(e) => setAssignCourseCode(e.target.value)} required />
+                  <select value={assignDept} onChange={(e) => setAssignDept(e.target.value)} required>
+                    <option value="">Select Department</option>
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
+                    ))}
+                  </select>
+                  <button type="submit" className="btn-admin">Assign Course</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "viewGrades" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>View Student Grades</h3>
+                <button type="button" className="btn-admin" onClick={() => fetchGrades(user.dept_name)}>Load Grades</button>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', marginTop: '20px' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Score</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Grade</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gradesList.map((g, i) => (
+                      <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{g.full_name}</td>
+                        <td style={{ padding: '10px' }}>{g.institution_id}</td>
+                        <td style={{ padding: '10px' }}>{g.score}</td>
+                        <td style={{ padding: '10px' }}>{g.grade}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {activeForm === "manageTeachers" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Manage Teachers</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usersList.filter(u => u.role === "teacher").map((u) => (
+                      <tr key={u.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{u.institution_id}</td>
+                        <td style={{ padding: '10px' }}>{u.full_name}</td>
+                        <td style={{ padding: '10px' }}>{u.role}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
 

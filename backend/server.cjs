@@ -65,7 +65,6 @@ app.post("/api/register-dean", async (req, res) => {
 
     res.json({ message: "Dean registered successfully!" });
   } catch (err) {
-    console.error(err);
     res.status(500).json({ error: "Failed to register dean." });
   }
 });
@@ -144,7 +143,28 @@ app.post("/api/register-head", async (req, res) => {
   }
 });
 
-// 7. ማስታወቂያ መልቀቅ
+// 7. Teacher መመዝገቢያ
+app.post("/api/register-teacher", async (req, res) => {
+  try {
+    const { teacher_name, teacher_id, password, dept_name, college_id } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [teacher_id]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This ID is already registered." });
+    }
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'teacher', (SELECT dept_id FROM departments WHERE dept_name = ?), ?, ?)",
+      [teacher_id, teacher_name, dept_name, college_id, password]
+    );
+
+    res.json({ message: "Teacher registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register teacher." });
+  }
+});
+
+// 8. ማስታወቂያ መልቀቅ
 app.post("/api/post-news", async (req, res) => {
   try {
     const { title, content, author } = req.body;
@@ -158,7 +178,7 @@ app.post("/api/post-news", async (req, res) => {
   }
 });
 
-// 8. የፕሮፋይል ማስተካከያ
+// 9. የፕሮፋይል ማስተካከያ
 app.put("/api/update-profile", async (req, res) => {
   try {
     const { full_name, password, user_id } = req.body;
@@ -173,7 +193,7 @@ app.put("/api/update-profile", async (req, res) => {
   }
 });
 
-// 9. የዲን ዲፓርትመንቶች ዝርዝር
+// 10. የዲን ዲፓርትመንቶች ዝርዝር
 app.get("/api/dean/departments", async (req, res) => {
   try {
     const { college_id } = req.query;
@@ -184,7 +204,7 @@ app.get("/api/dean/departments", async (req, res) => {
   }
 });
 
-// 10. የተጠቃሚዎች ዝርዝር (Manage Users)
+// 11. የተጠቃሚዎች ዝርዝር (Manage Users)
 app.get("/api/users", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role FROM users");
@@ -194,7 +214,7 @@ app.get("/api/users", async (req, res) => {
   }
 });
 
-// 11. ተጠቃሚ ማጥፋት
+// 12. ተጠቃሚ ማጥፋት
 app.delete("/api/users/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -205,13 +225,95 @@ app.delete("/api/users/:id", async (req, res) => {
   }
 });
 
-// 12. የኮሌጆች ዝርዝር (ለ Dropdown)
+// 13. የኮሌጆች ዝርዝር (ለ Dropdown)
 app.get("/api/colleges", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT * FROM colleges");
     res.json({ colleges: rows });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch colleges." });
+  }
+});
+
+// 14. የዲፓርትመንት ዝርዝር (ለ Dropdown)
+app.get("/api/departments", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM departments");
+    res.json({ departments: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch departments." });
+  }
+});
+
+// 15. የኮርስ መመዝገቢያ
+app.post("/api/register-course", async (req, res) => {
+  try {
+    const { course_code, course_name, credit_hours, dept_id } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM courses WHERE course_code = ?", [course_code]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This course already exists." });
+    }
+
+    await pool.query(
+      "INSERT INTO courses (course_code, course_name, credit_hours, dept_id) VALUES (?, ?, ?, ?)",
+      [course_code, course_name, credit_hours, dept_id]
+    );
+
+    res.json({ message: "Course registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register course." });
+  }
+});
+
+// 16. የተማሪ መመዝገቢያ
+app.post("/api/register-student", async (req, res) => {
+  try {
+    const { student_name, student_id, password, dept_name } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [student_id]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This ID is already registered." });
+    }
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, dept_id, password_hash) VALUES (?, ?, 'student', (SELECT dept_id FROM departments WHERE dept_name = ?), ?)",
+      [student_id, student_name, dept_name, password]
+    );
+
+    res.json({ message: "Student registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register student." });
+  }
+});
+
+// 17. ኮርስ ለመምህር መመደብ
+app.post("/api/assign-course", async (req, res) => {
+  try {
+    const { teacher_id, course_code, dept_name } = req.body;
+    
+    await pool.query(
+      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_name) VALUES (?, ?, ?)",
+      [teacher_id, course_code, dept_name]
+    );
+
+    res.json({ message: "Course assigned successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to assign course." });
+  }
+});
+
+// 18. የተማሪዎች ውጤት ማየት
+app.get("/api/student-grades", async (req, res) => {
+  try {
+    const { dept_name } = req.query;
+    const [rows] = await pool.query(
+      "SELECT u.full_name, u.institution_id, g.score, g.grade FROM grades g JOIN users u ON g.student_id = u.user_id WHERE u.dept_id = (SELECT dept_id FROM departments WHERE dept_name = ?)",
+      [dept_name]
+    );
+    res.json({ grades: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch grades." });
   }
 });
 
