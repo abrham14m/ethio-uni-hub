@@ -9,8 +9,16 @@ function App() {
   const [user, setUser] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showActions, setShowActions] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  
+  // Admin Dashboard States
+  const [adminTab, setAdminTab] = useState("overview");
+  const [newsTitle, setNewsTitle] = useState("");
+  const [newsContent, setNewsContent] = useState("");
+  const [deanName, setDeanName] = useState("");
+  const [deanCollege, setDeanCollege] = useState("Computing");
+  const [deanId, setDeanId] = useState("");
+  const [deanPassword, setDeanPassword] = useState("");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -46,7 +54,39 @@ function App() {
     localStorage.removeItem("ethio_uni_user");
     setUser(null);
     setPage("home");
-    setShowActions(false);
+    setAdminTab("overview");
+  };
+
+  // --- Admin Functions ---
+  const handleAddNews = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/news", {
+        method: "POST",
+        body: JSON.stringify({ title: newsTitle, content: newsContent, author: user.full_name }),
+      });
+      alert("ዜና በተሳካ ሁኔታ ተጨምሯል!");
+      setNewsTitle("");
+      setNewsContent("");
+    } catch (err) {
+      alert("ዜና መጨመር አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleRegisterDean = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/register-dean", {
+        method: "POST",
+        body: JSON.stringify({ dean_name: deanName, college: deanCollege, dean_id: deanId, password: deanPassword }),
+      });
+      alert("Dean በተሳካ ሁኔታ ተመዝግቧል!");
+      setDeanName("");
+      setDeanId("");
+      setDeanPassword("");
+    } catch (err) {
+      alert("Dean መመዝገብ አልተቻለም፡ " + err.message);
+    }
   };
 
   return (
@@ -215,59 +255,97 @@ function App() {
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
-          <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', flexDirection: 'column' }}>
-            <div 
-              style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '40px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', textAlign: 'center', maxWidth: '800px', width: '100%', cursor: showActions ? 'default' : 'pointer', transition: 'all 0.3s ease' }}
-              onClick={() => !showActions && setShowActions(true)}
-            >
-              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
+          <div className="dashboard-content">
+            
+            <div className="dashboard-header">
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '10px' }}>
                 እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}
               </h1>
-              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
+              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: '30px' }}>
                 ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}
               </h2>
-              {!showActions && (
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>(ለመቀጠል እዚህ ይጫኑ)</p>
-              )}
-              
-              {showActions && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
-                  {/* የየራሳቸው ሚና መሰረት የሚታዩ ቁልፎች */}
-                  {user.role === "admin" && (
-                    <>
-                      <button className="dash-action-btn">Manage Users</button>
-                      <button className="dash-action-btn">System Settings</button>
-                    </>
+            </div>
+
+            {/* Admin Dashboard */}
+            {user.role === "admin" && (
+              <div className="admin-dashboard">
+                <div className="admin-tabs">
+                  <button className={adminTab === "overview" ? "tab active" : "tab"} onClick={() => setAdminTab("overview")}>Overview</button>
+                  <button className={adminTab === "register" ? "tab active" : "tab"} onClick={() => setAdminTab("register")}>Register Dean</button>
+                  <button className={adminTab === "news" ? "tab active" : "tab"} onClick={() => setAdminTab("news")}>Add News</button>
+                  <button className={adminTab === "manage" ? "tab active" : "tab"} onClick={() => setAdminTab("manage")}>Manage Users</button>
+                  <button className={adminTab === "profile" ? "tab active" : "tab"} onClick={() => setAdminTab("profile")}>Edit Profile</button>
+                  <button className={adminTab === "settings" ? "tab active" : "tab"} onClick={() => setAdminTab("settings")}>Settings</button>
+                </div>
+
+                <div className="admin-content">
+                  {adminTab === "overview" && (
+                    <div className="admin-card">
+                      <h3>System Overview</h3>
+                      <p>Welcome to the Admin Dashboard. Here you can manage all system operations.</p>
+                    </div>
                   )}
-                  {user.role === "dean" && (
-                    <>
-                      <button className="dash-action-btn">College Overview</button>
-                      <button className="dash-action-btn">Manage Heads</button>
-                    </>
+
+                  {adminTab === "register" && (
+                    <div className="admin-card">
+                      <h3>Register a Dean</h3>
+                      <form onSubmit={handleRegisterDean} className="admin-form">
+                        <input type="text" placeholder="Dean Full Name" value={deanName} onChange={(e) => setDeanName(e.target.value)} required />
+                        <input type="text" placeholder="Dean ID" value={deanId} onChange={(e) => setDeanId(e.target.value)} required />
+                        <input type="password" placeholder="Password" value={deanPassword} onChange={(e) => setDeanPassword(e.target.value)} required />
+                        <select value={deanCollege} onChange={(e) => setDeanCollege(e.target.value)}>
+                          <option value="Computing">College of Computing</option>
+                          <option value="Engineering">College of Engineering</option>
+                          <option value="Business">College of Business</option>
+                        </select>
+                        <button type="submit" className="btn-admin">Register Dean</button>
+                      </form>
+                    </div>
                   )}
-                  {user.role === "head" && (
-                    <>
-                      <button className="dash-action-btn">Department Overview</button>
-                      <button className="dash-action-btn">Manage Teachers</button>
-                    </>
+
+                  {adminTab === "news" && (
+                    <div className="admin-card">
+                      <h3>Add News</h3>
+                      <form onSubmit={handleAddNews} className="admin-form">
+                        <input type="text" placeholder="News Title" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} required />
+                        <textarea placeholder="News Content" value={newsContent} onChange={(e) => setNewsContent(e.target.value)} required rows="4"></textarea>
+                        <button type="submit" className="btn-admin">Publish News</button>
+                      </form>
+                    </div>
                   )}
-                  {user.role === "teacher" && (
-                    <>
-                      <button className="dash-action-btn">My Courses</button>
-                      <button className="dash-action-btn">Grade Students</button>
-                    </>
+
+                  {adminTab === "manage" && (
+                    <div className="admin-card">
+                      <h3>Manage Users</h3>
+                      <p>List of users will appear here (Coming Soon).</p>
+                    </div>
                   )}
-                  {(user.role === "student" || !user.role) && (
-                    <>
-                      <button className="dash-action-btn">AI ረዳት</button>
-                      <button className="dash-action-btn">Online Exam</button>
-                      <button className="dash-action-btn">Score / Grade</button>
-                      <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
-                    </>
+
+                  {adminTab === "profile" && (
+                    <div className="admin-card">
+                      <h3>Edit Profile</h3>
+                      <p>Profile editing form (Coming Soon).</p>
+                    </div>
+                  )}
+
+                  {adminTab === "settings" && (
+                    <div className="admin-card">
+                      <h3>System Settings</h3>
+                      <p>System configurations (Coming Soon).</p>
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* Other Roles (Dean, Head, Teacher, Student) */}
+            {user.role !== "admin" && (
+              <div className="role-dashboard">
+                <button className="dash-action-btn">My Dashboard</button>
+                <button className="dash-action-btn">View Data</button>
+              </div>
+            )}
+
           </div>
         </div>
       )}
