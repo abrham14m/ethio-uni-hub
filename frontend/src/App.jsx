@@ -152,6 +152,10 @@ function App() {
 
   const handleRegisterHead = async (e) => {
     e.preventDefault();
+    if (!headDept) {
+      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
+      return;
+    }
     try {
       await apiFetch("/api/register-head", {
         method: "POST",
@@ -493,6 +497,7 @@ function App() {
                   <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
                   
                   <select value={headDept} onChange={(e) => setHeadDept(e.target.value)} required>
+                    <option value="">Select Department</option>
                     {departmentsList.map((d) => (
                       <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
                     ))}
