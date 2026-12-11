@@ -43,18 +43,16 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. Dean መመዝገቢያ (አንድ ዲን ለአንድ ኮሌጅ)
+// 3. Dean መመዝገቢያ
 app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college_name } = req.body;
     
-    // ኮሌጁ ቀድሞ ዲን እንዳለው አረጋግጥ
     const [existingCollege] = await pool.query("SELECT * FROM colleges WHERE college_name = ? AND dean_id IS NOT NULL", [college_name]);
     if (existingCollege.length > 0) {
       return res.status(400).json({ error: "This college already has a Dean." });
     }
 
-    // አዲስ ኮሌጅ ፍጠር (ዲን ከሌለው)
     const [collegeResult] = await pool.query(
       "INSERT INTO colleges (college_name, dean_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE dean_id = VALUES(dean_id)",
       [college_name, dean_id]
@@ -66,7 +64,6 @@ app.post("/api/register-dean", async (req, res) => {
       collegeId = col[0].college_id;
     }
 
-    // ዲኑን መዝግብ
     await pool.query(
       "INSERT INTO users (institution_id, full_name, role, college_id, password_hash) VALUES (?, ?, 'dean', ?, ?)",
       [dean_id, dean_name, collegeId, password]
@@ -78,18 +75,16 @@ app.post("/api/register-dean", async (req, res) => {
   }
 });
 
-// 4. Head መመዝገቢያ (አንድ ሄድ ለአንድ ዲፓርትመንት)
+// 4. Head መመዝገቢያ
 app.post("/api/register-head", async (req, res) => {
   try {
     const { head_name, head_id, password, dept_name, college_id } = req.body;
     
-    // ዲፓርትመንቱ ቀድሞ ሄድ እንዳለው አረጋግጥ
     const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
     if (existingDept.length > 0) {
       return res.status(400).json({ error: "This department already has a Head." });
     }
 
-    // አዲስ ዲፓርትመንት ፍጠር (ሄድ ከሌለው)
     const [deptResult] = await pool.query(
       "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
       [dept_name, college_id, head_id]
@@ -101,7 +96,6 @@ app.post("/api/register-head", async (req, res) => {
       deptId = dep[0].dept_id;
     }
 
-    // ሄዱን መዝግብ
     await pool.query(
       "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
       [head_id, head_name, deptId, college_id, password]
