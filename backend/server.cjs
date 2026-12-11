@@ -44,7 +44,7 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. Dean መመዝገቢያ (Register Dean)
+// 3. Dean መመዝገቢያ
 app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college } = req.body;
