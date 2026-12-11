@@ -13,18 +13,32 @@ function App() {
   
   // Admin Dashboard States
   const [adminTab, setAdminTab] = useState("overview");
+  
+  // News State
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
+  
+  // Dean State
   const [deanName, setDeanName] = useState("");
   const [deanCollege, setDeanCollege] = useState("Computing");
   const [deanId, setDeanId] = useState("");
   const [deanPassword, setDeanPassword] = useState("");
+  
+  // College State
+  const [collegeName, setCollegeName] = useState("");
+  const [collegeDean, setCollegeDean] = useState("");
+  
+  // Profile State
+  const [profileName, setProfileName] = useState(user?.full_name || "");
+  const [profilePassword, setProfilePassword] = useState("");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
     const token = localStorage.getItem("ethio_uni_token");
     if (savedUser && token) {
-      setUser(JSON.parse(savedUser));
+      const parsed = JSON.parse(savedUser);
+      setUser(parsed);
+      setProfileName(parsed.full_name || "");
       setPage("dashboard");
     }
   }, []);
@@ -40,6 +54,7 @@ function App() {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
         setUser(data.user);
+        setProfileName(data.user.full_name || "");
         setPage("dashboard");
       }
     } catch (err) {
@@ -86,6 +101,50 @@ function App() {
       setDeanPassword("");
     } catch (err) {
       alert("Dean መመዝገብ አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleRegisterCollege = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/register-college", {
+        method: "POST",
+        body: JSON.stringify({ college_name: collegeName, dean_name: collegeDean }),
+      });
+      alert("ኮሌጅ በተሳካ ሁኔታ ተመዝግቧል!");
+      setCollegeName("");
+      setCollegeDean("");
+    } catch (err) {
+      alert("ኮሌጅ መመዝገብ አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/update-profile", {
+        method: "PUT",
+        body: JSON.stringify({ full_name: profileName, password: profilePassword || undefined }),
+      });
+      alert("መረጃዎ በተሳካ ሁኔታ ተስተካክሏል!");
+      
+      // Update local storage
+      const updatedUser = { ...user, full_name: profileName };
+      localStorage.setItem("ethio_uni_user", JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      setProfilePassword("");
+    } catch (err) {
+      alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleRemoveItem = async (itemType, itemId) => {
+    if (!window.confirm(`${itemType} ማስወገድ እንደሚፈልጉ እርግጠኛ ነዎት?`)) return;
+    try {
+      await apiFetch(`/api/remove/${itemType}/${itemId}`, { method: "DELETE" });
+      alert(`${itemType} በተሳካ ሁኔታ ተወግዷል!`);
+    } catch (err) {
+      alert(`${itemType} ማስወገድ አልተቻለም፡ ` + err.message);
     }
   };
 
@@ -272,6 +331,7 @@ function App() {
                 <div className="admin-tabs">
                   <button className={adminTab === "overview" ? "tab active" : "tab"} onClick={() => setAdminTab("overview")}>Overview</button>
                   <button className={adminTab === "register" ? "tab active" : "tab"} onClick={() => setAdminTab("register")}>Register Dean</button>
+                  <button className={adminTab === "college" ? "tab active" : "tab"} onClick={() => setAdminTab("college")}>Register College</button>
                   <button className={adminTab === "news" ? "tab active" : "tab"} onClick={() => setAdminTab("news")}>Add News</button>
                   <button className={adminTab === "manage" ? "tab active" : "tab"} onClick={() => setAdminTab("manage")}>Manage Users</button>
                   <button className={adminTab === "profile" ? "tab active" : "tab"} onClick={() => setAdminTab("profile")}>Edit Profile</button>
@@ -303,6 +363,17 @@ function App() {
                     </div>
                   )}
 
+                  {adminTab === "college" && (
+                    <div className="admin-card">
+                      <h3>Register a College</h3>
+                      <form onSubmit={handleRegisterCollege} className="admin-form">
+                        <input type="text" placeholder="College Name" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} required />
+                        <input type="text" placeholder="Dean Name" value={collegeDean} onChange={(e) => setCollegeDean(e.target.value)} required />
+                        <button type="submit" className="btn-admin">Register College</button>
+                      </form>
+                    </div>
+                  )}
+
                   {adminTab === "news" && (
                     <div className="admin-card">
                       <h3>Add News</h3>
@@ -324,7 +395,11 @@ function App() {
                   {adminTab === "profile" && (
                     <div className="admin-card">
                       <h3>Edit Profile</h3>
-                      <p>Profile editing form (Coming Soon).</p>
+                      <form onSubmit={handleUpdateProfile} className="admin-form">
+                        <input type="text" placeholder="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} required />
+                        <input type="password" placeholder="New Password (leave blank to keep)" value={profilePassword} onChange={(e) => setProfilePassword(e.target.value)} />
+                        <button type="submit" className="btn-admin">Update Profile</button>
+                      </form>
                     </div>
                   )}
 
