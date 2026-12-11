@@ -75,7 +75,7 @@ app.post("/api/register-dean", async (req, res) => {
   }
 });
 
-// 4. የኮሌጅ መመዝገቢያ (አዲስ)
+// 4. የኮሌጅ መመዝገቢያ
 app.post("/api/register-college", async (req, res) => {
   try {
     const { college_name, dean_name } = req.body;
@@ -186,6 +186,27 @@ app.get("/api/dean/departments", async (req, res) => {
     res.json({ departments: rows });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch departments." });
+  }
+});
+
+// 10. የተጠቃሚዎች ዝርዝር (Manage Users)
+app.get("/api/users", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role FROM users");
+    res.json({ users: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch users." });
+  }
+});
+
+// 11. ተጠቃሚ ማጥፋት
+app.delete("/api/users/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query("DELETE FROM users WHERE user_id = ?", [id]);
+    res.json({ message: "User deleted successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to delete user." });
   }
 });
 
