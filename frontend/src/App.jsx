@@ -191,49 +191,37 @@ function App() {
 
   const handleRegisterTeacher = async (e) => {
     e.preventDefault();
-    if (!teacherDept) {
-      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
-      return;
-    }
     try {
       await apiFetch("/api/register-teacher", {
         method: "POST",
-        body: JSON.stringify({ teacher_name: teacherName, teacher_id: teacherId, password: teacherPassword, dept_name: teacherDept, college_id: user.college_id }),
+        body: JSON.stringify({ teacher_name: teacherName, teacher_id: teacherId, password: teacherPassword, dept_id: user.dept_id }),
       });
       alert("Teacher በተሳካ ሁኔታ ተመዝግቧል!");
-      setTeacherName(""); setTeacherId(""); setTeacherPassword(""); setTeacherDept(""); setActiveForm("");
+      setTeacherName(""); setTeacherId(""); setTeacherPassword(""); setActiveForm("");
     } catch (err) { alert("Teacher መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterStudent = async (e) => {
     e.preventDefault();
-    if (!studentDept) {
-      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
-      return;
-    }
     try {
       await apiFetch("/api/register-student", {
         method: "POST",
-        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_name: studentDept }),
+        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id }),
       });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
-      setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentDept(""); setActiveForm("");
+      setStudentName(""); setStudentId(""); setStudentPassword(""); setActiveForm("");
     } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterCourse = async (e) => {
     e.preventDefault();
-    if (!courseDept) {
-      alert("እባክዎ መጀመሪያ ዲፓርትመንት ይምረጡ");
-      return;
-    }
     try {
       await apiFetch("/api/register-course", {
         method: "POST",
-        body: JSON.stringify({ course_code: courseCode, course_name: courseName, credit_hours: creditHours, dept_id: courseDept }),
+        body: JSON.stringify({ course_code: courseCode, course_name: courseName, credit_hours: creditHours, dept_id: user.dept_id }),
       });
       alert("ኮርስ በተሳካ ሁኔታ ተመዝግቧል!");
-      setCourseCode(""); setCourseName(""); setCreditHours(""); setCourseDept(""); setActiveForm("");
+      setCourseCode(""); setCourseName(""); setCreditHours(""); setActiveForm("");
     } catch (err) { alert("ኮርስ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
@@ -242,16 +230,16 @@ function App() {
     try {
       await apiFetch("/api/assign-course", {
         method: "POST",
-        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_name: assignDept }),
+        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id }),
       });
       alert("ኮርስ ለመምህር በተሳካ ሁኔታ ተመድቧል!");
-      setAssignTeacherId(""); setAssignCourseCode(""); setAssignDept(""); setActiveForm("");
+      setAssignTeacherId(""); setAssignCourseCode(""); setActiveForm("");
     } catch (err) { alert("ኮርስ መመደብ አልተቻለም፡ " + err.message); }
   };
 
-  const fetchGrades = async (deptName) => {
+  const fetchGrades = async () => {
     try {
-      const data = await apiFetch(`/api/student-grades?dept_name=${deptName}`);
+      const data = await apiFetch(`/api/student-grades?dept_id=${user.dept_id}`);
       setGradesList(data.grades || []);
     } catch (err) {
       console.error("Failed to fetch grades:", err);
@@ -613,12 +601,6 @@ function App() {
                   <input type="text" placeholder="Teacher Full Name" value={teacherName} onChange={(e) => setTeacherName(e.target.value)} required />
                   <input type="text" placeholder="Teacher ID (e.g. TCH001)" value={teacherId} onChange={(e) => setTeacherId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={teacherPassword} onChange={(e) => setTeacherPassword(e.target.value)} required />
-                  <select value={teacherDept} onChange={(e) => setTeacherDept(e.target.value)} required>
-                    <option value="">Select Department</option>
-                    {departmentsList.map((d) => (
-                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
-                    ))}
-                  </select>
                   <button type="submit" className="btn-admin">Register Teacher</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -632,12 +614,6 @@ function App() {
                   <input type="text" placeholder="Student Full Name" value={studentName} onChange={(e) => setStudentName(e.target.value)} required />
                   <input type="text" placeholder="Student ID (e.g. STU001)" value={studentId} onChange={(e) => setStudentId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={studentPassword} onChange={(e) => setStudentPassword(e.target.value)} required />
-                  <select value={studentDept} onChange={(e) => setStudentDept(e.target.value)} required>
-                    <option value="">Select Department</option>
-                    {departmentsList.map((d) => (
-                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
-                    ))}
-                  </select>
                   <button type="submit" className="btn-admin">Register Student</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -651,12 +627,6 @@ function App() {
                   <input type="text" placeholder="Course Code (e.g. IT101)" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required />
                   <input type="text" placeholder="Course Name" value={courseName} onChange={(e) => setCourseName(e.target.value)} required />
                   <input type="number" placeholder="Credit Hours" value={creditHours} onChange={(e) => setCreditHours(e.target.value)} required />
-                  <select value={courseDept} onChange={(e) => setCourseDept(e.target.value)} required>
-                    <option value="">Select Department</option>
-                    {departmentsList.map((d) => (
-                      <option key={d.dept_id} value={d.dept_id}>{d.dept_name}</option>
-                    ))}
-                  </select>
                   <button type="submit" className="btn-admin">Register Course</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -669,12 +639,6 @@ function App() {
                 <form onSubmit={handleAssignCourse} className="admin-form">
                   <input type="text" placeholder="Teacher ID" value={assignTeacherId} onChange={(e) => setAssignTeacherId(e.target.value)} required />
                   <input type="text" placeholder="Course Code" value={assignCourseCode} onChange={(e) => setAssignCourseCode(e.target.value)} required />
-                  <select value={assignDept} onChange={(e) => setAssignDept(e.target.value)} required>
-                    <option value="">Select Department</option>
-                    {departmentsList.map((d) => (
-                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
-                    ))}
-                  </select>
                   <button type="submit" className="btn-admin">Assign Course</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -684,7 +648,7 @@ function App() {
             {activeForm === "viewGrades" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Student Grades</h3>
-                <button type="button" className="btn-admin" onClick={() => fetchGrades(user.dept_name)}>Load Grades</button>
+                <button type="button" className="btn-admin" onClick={fetchGrades}>Load Grades</button>
                 <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', marginTop: '20px' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid #38bdf8' }}>
