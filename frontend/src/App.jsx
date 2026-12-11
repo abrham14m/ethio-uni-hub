@@ -120,7 +120,7 @@ function App() {
       {page === "about" && (
         <div className="about-page-wrapper">
           <div className="about-hero">
-            <h1>About INU & AI Chatbot</h1>
+            <h1>About Injibara University</h1>
             <p>Discover our history, our mission, and how we are integrating Artificial Intelligence to serve our community better.</p>
           </div>
           
@@ -130,7 +130,7 @@ function App() {
               <h2>Injibara University (INU)</h2>
               <p>
                 Injibara University is a public higher education institution located in Injibara, Awi Zone, Amhara Region, Ethiopia. 
-                Established to provide quality education, the university is committed to excellence in teaching, research, and community service. 
+                Established in 2015, the university is committed to providing quality education, fostering research, and serving the community. 
                 With a beautiful green campus, modern facilities, and a dedication to exploring creative potentials, INU is shaping the future leaders of Ethiopia.
               </p>
             </div>
@@ -142,6 +142,24 @@ function App() {
                 Our AI Chatbot is designed to assist students, staff, and visitors with instant answers. 
                 Whether you need information about campus life, academic schedules, exams, or general inquiries, our intelligent assistant is available 24/7. 
                 It also integrates with Telegram, allowing you to check your grades (Mid, Assignment, Final) and access campus services directly from your phone.
+              </p>
+            </div>
+
+            <div className="about-card">
+              <div className="about-icon">🎯</div>
+              <h2>Our Mission</h2>
+              <p>
+                To produce competent, ethical, and innovative graduates through quality education, problem-solving research, and community service. 
+                We strive to create a conducive learning environment that empowers students to reach their full potential.
+              </p>
+            </div>
+
+            <div className="about-card">
+              <div className="about-icon">👁️</div>
+              <h2>Our Vision</h2>
+              <p>
+                To be a leading and competitive university in teaching, research, and community engagement in Ethiopia and across Africa. 
+                We envision a future where technology and education work hand in hand to solve real-world problems.
               </p>
             </div>
           </div>
