@@ -165,21 +165,28 @@ function App() {
         </div>
       )}
 
+      {/* --- አዲስ የ Login ገጽ (የምስል 2 ዲዛይን እና የምስል 1 ጽሑፍ) --- */}
       {page === "login" && (
-        <div className="login-container">
-          <div className="login-card">
-            <img src="/injibara-logo.png.jpg" alt="INU Logo" style={{ height: '60px', marginBottom: '20px' }} onError={(e) => e.target.style.display = 'none'} />
-            <form onSubmit={handleLogin}>
-              {error && <div className="error-text">{error}</div>}
-              <div className="form-group">
+        <div className="login-container-dark">
+          <div className="login-card-dark">
+            <div className="login-glow-circle">
+              <img src="/injibara-logo.png.jpg" alt="INU Logo" onError={(e) => e.target.style.display = 'none'} />
+              <h3 className="welcome-text">WELCOME</h3>
+              <p className="sub-welcome-text">እንጅባራ ዩኒቨርሲቲ</p>
+            </div>
+
+            <form onSubmit={handleLogin} className="dark-form">
+              {error && <div className="error-text-dark">{error}</div>}
+              
+              <div className="form-group-dark">
                 <label>Student ID / Staff Code</label>
                 <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. STU001" required />
               </div>
-              <div className="form-group">
+              <div className="form-group-dark">
                 <label>Password</label>
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
               </div>
-              <button type="submit" className="btn-submit" disabled={loading}>
+              <button type="submit" className="btn-submit-dark" disabled={loading}>
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>

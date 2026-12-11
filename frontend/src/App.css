@@ -285,61 +285,98 @@ body {
   line-height: 1.7;
 }
 
-/* Login Page */
-.login-container {
+/* --- አዲስ የ Login ገጽ ዲዛይን (ምስል 2 አይነት - ጥቁር እና ሰማያዊ) --- */
+.login-container-dark {
   display: flex; 
   justify-content: center; 
   align-items: center; 
   min-height: calc(100vh - 70px);
-  background: #f1f5f9;
+  background: radial-gradient(circle at top, rgba(14, 165, 233, 0.15), #020b1f 60%);
   padding: 20px;
 }
-.login-card { 
-  background-color: #ffffff; 
-  border: 1px solid #e2e8f0; 
+
+.login-card-dark { 
+  background: rgba(6, 21, 46, 0.85); 
+  border: 1px solid #1e3a5f; 
   border-radius: 24px; 
-  padding: 40px; 
+  padding: 50px 40px; 
   width: 100%; 
-  max-width: 440px; 
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); 
+  max-width: 420px; 
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 20px rgba(56, 189, 248, 0.15); 
   text-align: center; 
+  backdrop-filter: blur(10px);
 }
-.login-card h2 { 
-  color: #0f172a; 
-  margin-bottom: 8px; 
+
+.login-glow-circle {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 30px;
+  border-radius: 50%;
+  border: 3px solid #38bdf8;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: rgba(7, 17, 34, 0.8);
 }
-.login-card p.subtitle { 
-  color: #64748b; 
-  font-size: 14px; 
-  margin-bottom: 24px; 
+
+.login-glow-circle img {
+  height: 60px;
+  width: 60px;
+  object-fit: contain;
+  margin-bottom: 5px;
 }
-.form-group { 
-  margin-bottom: 16px; 
+
+.welcome-text {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 0;
+}
+
+.sub-welcome-text {
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+
+.dark-form .form-group-dark { 
+  margin-bottom: 20px; 
   text-align: left; 
 }
-.form-group label { 
+
+.dark-form .form-group-dark label { 
   display: block; 
   font-size: 13px; 
-  color: #334155; 
-  margin-bottom: 6px; 
+  color: #38bdf8; 
+  margin-bottom: 8px; 
   font-weight: 600; 
 }
-.form-group input { 
+
+.dark-form .form-group-dark input { 
   width: 100%; 
-  padding: 12px 16px; 
+  padding: 14px 16px; 
   border-radius: 12px; 
-  border: 1px solid #cbd5e1; 
-  background-color: #f8fafc; 
-  color: #0f172a; 
+  border: 1px solid #1e3a5f; 
+  background-color: #0b1f3a; 
+  color: #ffffff; 
   font-size: 15px; 
   outline: none; 
   transition: 0.2s; 
 }
-.form-group input:focus { 
-  border-color: #0284c7; 
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2); 
+
+.dark-form .form-group-dark input:focus { 
+  border-color: #38bdf8; 
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); 
 }
-.btn-submit { 
+
+.dark-form .form-group-dark input::placeholder {
+  color: #64748b;
+}
+
+.btn-submit-dark { 
   width: 100%; 
   padding: 14px; 
   background: linear-gradient(90deg, #0284c7, #2563eb); 
@@ -349,21 +386,25 @@ body {
   font-size: 16px; 
   font-weight: 700; 
   cursor: pointer; 
-  margin-top: 8px; 
+  margin-top: 10px; 
   transition: all 0.3s ease; 
+  box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);
 }
-.btn-submit:hover { 
+
+.btn-submit-dark:hover { 
   transform: translateY(-2px); 
-  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.4); 
+  box-shadow: 0 8px 25px rgba(2, 132, 199, 0.6); 
+  background: linear-gradient(90deg, #0369a1, #1d4ed8); 
 }
-.error-text { 
-  color: #dc2626; 
-  background: #fee2e2; 
+
+.error-text-dark { 
+  color: #fca5a5; 
+  background: rgba(220, 38, 38, 0.2); 
   padding: 10px; 
   border-radius: 8px; 
   font-size: 14px; 
-  margin-bottom: 16px; 
-  border: 1px solid #fecaca; 
+  margin-bottom: 20px; 
+  border: 1px solid #dc2626; 
 }
 
 /* --- የዳሽቦርድ ዳራ (ምስል 2 አይነት ሰማያዊ ሞገድ) --- */
@@ -447,5 +488,8 @@ body {
   .dash-action-btn {
     width: 100%;
     min-width: unset;
+  }
+  .login-card-dark {
+    padding: 30px 20px;
   }
 }
