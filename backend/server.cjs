@@ -75,7 +75,28 @@ app.post("/api/register-dean", async (req, res) => {
   }
 });
 
-// 4. Head መመዝገቢያ
+// 4. ዲፓርትመንት መመዝገቢያ (አዲስ)
+app.post("/api/register-department", async (req, res) => {
+  try {
+    const { dept_name, college_id } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND college_id = ?", [dept_name, college_id]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This department already exists in your college." });
+    }
+
+    await pool.query(
+      "INSERT INTO departments (dept_name, college_id) VALUES (?, ?)",
+      [dept_name, college_id]
+    );
+
+    res.json({ message: "Department registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register department." });
+  }
+});
+
+// 5. Head መመዝገቢያ
 app.post("/api/register-head", async (req, res) => {
   try {
     const { head_name, head_id, password, dept_name, college_id } = req.body;
@@ -107,7 +128,7 @@ app.post("/api/register-head", async (req, res) => {
   }
 });
 
-// 5. ማስታወቂያ መልቀቅ
+// 6. ማስታወቂያ መልቀቅ
 app.post("/api/post-news", async (req, res) => {
   try {
     const { title, content, author } = req.body;
@@ -121,7 +142,7 @@ app.post("/api/post-news", async (req, res) => {
   }
 });
 
-// 6. የፕሮፋይል ማስተካከያ
+// 7. የፕሮፋይል ማስተካከያ
 app.put("/api/update-profile", async (req, res) => {
   try {
     const { full_name, password, user_id } = req.body;
@@ -136,7 +157,7 @@ app.put("/api/update-profile", async (req, res) => {
   }
 });
 
-// 7. የዲን ዲፓርትመንቶች ዝርዝር
+// 8. የዲን ዲፓርትመንቶች ዝርዝር
 app.get("/api/dean/departments", async (req, res) => {
   try {
     const { college_id } = req.query;
