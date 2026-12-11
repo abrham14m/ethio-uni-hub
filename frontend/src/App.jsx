@@ -76,7 +76,7 @@ function App() {
               {error && <div className="error-text">{error}</div>}
               <div className="form-group">
                 <label>Student ID / Staff Code</label>
-                <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. ADMIN001" required />
+                <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. STU001" required />
               </div>
               <div className="form-group">
                 <label>Password</label>
@@ -91,32 +91,36 @@ function App() {
       )}
 
       {page === "dashboard" && user && (
-        <div className="dashboard-container">
-          <div className="welcome-card">
-            <div className="avatar">{user.full_name?.charAt(0) || "U"}</div>
-            <div>
-              <h1>Welcome, {user.full_name}</h1>
-              <span className="role-badge">{user.role}</span>
+        <div className="dashboard-wrapper">
+          <div className="dashboard-overlay"></div>
+          <div className="dashboard-content">
+            
+            <div className="dash-header">
+              <span style={{color: '#38bdf8', fontSize: '12px', fontWeight: 'bold', letterSpacing: '2px'}}>ROLE: {user.role.toUpperCase()} PORTAL</span>
+              <h1>Student Academic Portal</h1>
+              <div className="user-info">
+                {user.full_name} • {user.institution_id} • Year 1 / Sem 1
+              </div>
             </div>
-          </div>
-          
-          <div className="grid-cards">
-            <div className="action-card">
-              <h3>Course Registration</h3>
-              <p>Register for your upcoming semester courses easily.</p>
+
+            <div className="dash-tabs">
+              <button className="dash-tab-btn active">ውጤት መመልከት</button>
+              <button className="dash-tab-btn">AI ካርታ</button>
+              <button className="dash-tab-btn">የኮርስ ቻርት</button>
+              <button className="dash-tab-btn">ኮርሶች መዝገብ</button>
+              <button className="dash-tab-btn">Telegram Bot (@ethio_uni_hub_1483_bot)</button>
             </div>
-            <div className="action-card">
-              <h3>Check Grades</h3>
-              <p>View your mid, assignment, and final exam results.</p>
+
+            <div className="dash-section" style={{ marginBottom: '40px' }}>
+              <h2>Campus AI</h2>
+              <p className="empty-state">እንኳን ደህና መጡ ወደ INU CHAT BOT</p>
             </div>
-            <div className="action-card">
-              <h3>AI Assistant</h3>
-              <p>Ask any question about campus life or academics.</p>
+
+            <div className="dash-section">
+              <h2>Semester Results</h2>
+              <p className="empty-state">Grades have not been released yet.</p>
             </div>
-            <div className="action-card">
-              <h3>Telegram Bot</h3>
-              <p>Access your results and info via @ethio_uni_hub_1483_bot.</p>
-            </div>
+
           </div>
         </div>
       )}
