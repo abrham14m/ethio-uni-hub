@@ -213,3 +213,13 @@ app.delete("/api/users/:id", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+// 12. የኮሌጆች ዝርዝር (ለ Dropdown)
+app.get("/api/colleges", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM colleges");
+    res.json({ colleges: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch colleges." });
+  }
+});
+
