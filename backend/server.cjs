@@ -11,7 +11,6 @@ const JWT_SECRET = process.env.JWT_SECRET || "inu_secret_2026";
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-// ዳታቤዝ ግንኙነት
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT || 3306),
@@ -44,7 +43,7 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. Dean መመዝገቢያ (Register Dean) - ከ app.listen በፊት መሆን አለበት
+// 3. Dean መመዝገቢያ
 app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college } = req.body;
@@ -65,47 +64,63 @@ app.post("/api/register-dean", async (req, res) => {
   }
 });
 
-// 4. የ AI Chat አድራሻ
-app.post("/api/ai/chat", async (req, res) => {
+// 4. Head መመዝገቢያ
+app.post("/api/register-head", async (req, res) => {
   try {
-    const { message } = req.body;
-    const reply = `ሰላም! እኔ የINU AI አስተማሪ ነኝ። ጥያቄህ፦ "${message}" ተቀብያለሁ። (ይህ የሙከራ መልስ ነው።)`;
-    res.json({ reply });
-  } catch (err) {
-    res.status(500).json({ error: "AI error." });
-  }
-});
-
-// 5. የዜናዎች (News) አድራሻ
-app.get("/api/news", async (req, res) => {
-  try {
-    const [rows] = await pool.query("SELECT * FROM news ORDER BY news_id DESC");
-    res.json({ news: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch news." });
-  }
-});
-
-// 6. የሁሉንም ሚናዎች መመዝገቢያ (ለሙከራ)
-app.post("/api/register", async (req, res) => {
-  try {
-    const { institution_id, full_name, role, department, password } = req.body;
-    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
+    const { head_name, head_id, password, department } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [head_id]);
     if (existing.length > 0) {
-      return res.status(400).json({ error: "ID already exists." });
+      return res.status(400).json({ error: "This ID is already registered." });
     }
+
     await pool.query(
-      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, ?, ?, ?)",
-      [institution_id, full_name, role, department, password]
+      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, 'head', ?, ?)",
+      [head_id, head_name, department, password]
     );
-    res.json({ message: "User registered successfully!" });
+
+    res.json({ message: "Head registered successfully!" });
   } catch (err) {
-    res.status(500).json({ error: "Registration failed." });
+    res.status(500).json({ error: "Failed to register head." });
   }
 });
 
-// --- ሰርቨር ማስጀመር (app.listen ሁልጊዜ መጨረሻ ላይ መሆን አለበት) ---
+// 5. ማስታወቂያ መልቀቅ
+app.post("/api/post-news", async (req, res) => {
+  try {
+    const { title, content, author } = req.body;
+    await pool.query(
+      "INSERT INTO news (title, content, created_by_code) VALUES (?, ?, ?)",
+      [title, content, author]
+    );
+    res.json({ message: "News posted successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to post news." });
+  }
+});
+
+// 6. የፕሮፋይል ማስተካከያ
+app.put("/api/update-profile", async (req, res) => {
+  try {
+    const { full_name, password, user_id } = req.body;
+    if (password) {
+      await pool.query(
+        "UPDATE users SET full_name = ?, password_hash = ? WHERE user_id = ?",
+        [full_name, password, user_id]
+      );
+    } else {
+      await pool.query(
+        "UPDATE users SET full_name = ? WHERE user_id = ?",
+        [full_name, user_id]
+      );
+    }
+    res.json({ message: "Profile updated successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update profile." });
+  }
+});
+
+// ሰርቨር ማስጀመር
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log("Backend deployed successfully.");
 });

@@ -19,11 +19,27 @@ function App() {
   const [deanPassword, setDeanPassword] = useState("");
   const [deanCollege, setDeanCollege] = useState("Computing");
 
+  // Head Form State
+  const [headName, setHeadName] = useState("");
+  const [headId, setHeadId] = useState("");
+  const [headPassword, setHeadPassword] = useState("");
+  const [headDept, setHeadDept] = useState("");
+
+  // News Form State
+  const [newsTitle, setNewsTitle] = useState("");
+  const [newsContent, setNewsContent] = useState("");
+
+  // Profile State
+  const [profileName, setProfileName] = useState(user?.full_name || "");
+  const [profilePassword, setProfilePassword] = useState("");
+
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
     const token = localStorage.getItem("ethio_uni_token");
     if (savedUser && token) {
-      setUser(JSON.parse(savedUser));
+      const parsed = JSON.parse(savedUser);
+      setUser(parsed);
+      setProfileName(parsed.full_name || "");
       setPage("dashboard");
     }
   }, []);
@@ -39,6 +55,7 @@ function App() {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
         setUser(data.user);
+        setProfileName(data.user.full_name || "");
         setPage("dashboard");
       }
     } catch (err) {
@@ -75,6 +92,71 @@ function App() {
       setActiveForm("");
     } catch (err) {
       alert("Dean መመዝገብ አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleRegisterHead = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/register-head", {
+        method: "POST",
+        body: JSON.stringify({
+          head_name: headName,
+          head_id: headId,
+          password: headPassword,
+          department: headDept
+        }),
+      });
+      alert("Head በተሳካ ሁኔታ ተመዝግቧል!");
+      setHeadName("");
+      setHeadId("");
+      setHeadPassword("");
+      setHeadDept("");
+      setActiveForm("");
+    } catch (err) {
+      alert("Head መመዝገብ አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handlePostNews = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/post-news", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newsTitle,
+          content: newsContent,
+          author: user.full_name
+        }),
+      });
+      alert("ማስታወቂያ በተሳካ ሁኔታ ተለቋል!");
+      setNewsTitle("");
+      setNewsContent("");
+      setActiveForm("");
+    } catch (err) {
+      alert("ማስታወቂያ መልቀቅ አልተቻለም፡ " + err.message);
+    }
+  };
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/update-profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          full_name: profileName,
+          password: profilePassword || undefined,
+          user_id: user.user_id
+        }),
+      });
+      alert("መረጃዎ በተሳካ ሁኔታ ተስተካክሏል!");
+      const updatedUser = { ...user, full_name: profileName };
+      localStorage.setItem("ethio_uni_user", JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      setProfilePassword("");
+      setActiveForm("");
+    } catch (err) {
+      alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message);
     }
   };
 
@@ -279,30 +361,30 @@ function App() {
                     <>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerDean")}>Register Dean</button>
                       <button className="dash-action-btn" onClick={() => alert("Register College")}>Register College</button>
-                      <button className="dash-action-btn" onClick={() => alert("Add News")}>Add News</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Add News</button>
                       <button className="dash-action-btn" onClick={() => alert("Manage Users")}>Manage Users</button>
-                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                       <button className="dash-action-btn" onClick={() => alert("Settings")}>Settings</button>
                     </>
                   )}
                   {user.role === "dean" && (
                     <>
-                      <button className="dash-action-btn" onClick={() => alert("Register Head")}>Register Head</button>
-                      <button className="dash-action-btn" onClick={() => alert("Post News")}>Post News</button>
-                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("registerHead")}>Register Head</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
                   {user.role === "head" && (
                     <>
                       <button className="dash-action-btn" onClick={() => alert("Register Teacher")}>Register Teacher</button>
-                      <button className="dash-action-btn" onClick={() => alert("Post News")}>Post News</button>
-                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
                   {user.role === "teacher" && (
                     <>
                       <button className="dash-action-btn" onClick={() => alert("Manage Grades")}>Manage Grades</button>
-                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
                   {(user.role === "student" || !user.role) && (
@@ -317,31 +399,14 @@ function App() {
               )}
             </div>
 
+            {/* Forms Section */}
             {activeForm === "registerDean" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Register a New Dean</h3>
                 <form onSubmit={handleRegisterDean} className="admin-form">
-                  <input 
-                    type="text" 
-                    placeholder="Dean Full Name" 
-                    value={deanName} 
-                    onChange={(e) => setDeanName(e.target.value)} 
-                    required 
-                  />
-                  <input 
-                    type="text" 
-                    placeholder="Dean ID (e.g. DEAN001)" 
-                    value={deanId} 
-                    onChange={(e) => setDeanId(e.target.value)} 
-                    required 
-                  />
-                  <input 
-                    type="password" 
-                    placeholder="Password" 
-                    value={deanPassword} 
-                    onChange={(e) => setDeanPassword(e.target.value)} 
-                    required 
-                  />
+                  <input type="text" placeholder="Dean Full Name" value={deanName} onChange={(e) => setDeanName(e.target.value)} required />
+                  <input type="text" placeholder="Dean ID (e.g. DEAN001)" value={deanId} onChange={(e) => setDeanId(e.target.value)} required />
+                  <input type="password" placeholder="Password" value={deanPassword} onChange={(e) => setDeanPassword(e.target.value)} required />
                   <select value={deanCollege} onChange={(e) => setDeanCollege(e.target.value)}>
                     <option value="Computing">College of Computing</option>
                     <option value="Engineering">College of Engineering</option>
@@ -352,6 +417,45 @@ function App() {
                 </form>
               </div>
             )}
+
+            {activeForm === "registerHead" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Register a New Head</h3>
+                <form onSubmit={handleRegisterHead} className="admin-form">
+                  <input type="text" placeholder="Head Full Name" value={headName} onChange={(e) => setHeadName(e.target.value)} required />
+                  <input type="text" placeholder="Head ID (e.g. HEAD001)" value={headId} onChange={(e) => setHeadId(e.target.value)} required />
+                  <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
+                  <input type="text" placeholder="Department (e.g. IT)" value={headDept} onChange={(e) => setHeadDept(e.target.value)} required />
+                  <button type="submit" className="btn-admin">Register Head</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "postNews" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Post an Announcement</h3>
+                <form onSubmit={handlePostNews} className="admin-form">
+                  <input type="text" placeholder="News Title" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} required />
+                  <textarea placeholder="News Content" value={newsContent} onChange={(e) => setNewsContent(e.target.value)} required rows="4"></textarea>
+                  <button type="submit" className="btn-admin">Post News</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "editProfile" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Edit Your Profile</h3>
+                <form onSubmit={handleUpdateProfile} className="admin-form">
+                  <input type="text" placeholder="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} required />
+                  <input type="password" placeholder="New Password (leave blank to keep)" value={profilePassword} onChange={(e) => setProfilePassword(e.target.value)} />
+                  <button type="submit" className="btn-admin">Update Profile</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
           </div>
         </div>
       )}
