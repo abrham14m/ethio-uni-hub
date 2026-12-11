@@ -10,10 +10,7 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  // ለሁሉም ሚናዎች የሚሆን የMenu Toggle State
-  const [showMenu, setShowMenu] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [showActions, setShowActions] = useState(false); // የቁልፎች መታየት ሁኔታ
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -49,7 +46,7 @@ function App() {
     localStorage.removeItem("ethio_uni_user");
     setUser(null);
     setPage("home");
-    setShowMenu(false);
+    setShowActions(false);
   };
 
   return (
@@ -214,102 +211,81 @@ function App() {
         </div>
       )}
 
-      {/* --- የዳሽቦርድ ገጽ (ለሁሉም ሚናዎች የተለያዩ ቁልፎች) --- */}
+      {/* --- የዳሽቦርድ ገጽ (እንደ ምስል 2 - አንድ ትልቅ ካርድ) --- */}
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
           <div className="dashboard-content">
             
-            <div className="dashboard-header">
-              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '10px' }}>
+            <div 
+              className="welcome-card" 
+              onClick={() => setShowActions(!showActions)}
+              style={{ 
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                background: 'rgba(6, 21, 46, 0.9)',
+                border: '1px solid #38bdf8',
+                boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)',
+                borderRadius: '20px',
+                padding: '40px',
+                textAlign: 'center',
+                maxWidth: '800px',
+                margin: '0 auto'
+              }}
+            >
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
                 እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}
               </h1>
-              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: '30px' }}>
+              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
                 ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}
               </h2>
-            </div>
-
-            {/* የሁሉም ሚናዎች የጋራ Toggle Menu */}
-            <div className="admin-menu-toggle" onClick={() => setShowMenu(!showMenu)}>
-              ☰ Dashboard Menu {showMenu ? "▲" : "▼"}
-            </div>
-
-            {showMenu && (
-              <div className="admin-tabs">
-                <button className={activeTab === "overview" ? "tab active" : "tab"} onClick={() => setActiveTab("overview")}>Overview</button>
-                
-                {user.role === "admin" && (
-                  <>
-                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Dean</button>
-                    <button className={activeTab === "college" ? "tab active" : "tab"} onClick={() => setActiveTab("college")}>Register College</button>
-                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Add News</button>
-                    <button className={activeTab === "manage" ? "tab active" : "tab"} onClick={() => setActiveTab("manage")}>Manage Users</button>
-                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
-                    <button className={activeTab === "settings" ? "tab active" : "tab"} onClick={() => setActiveTab("settings")}>Settings</button>
-                  </>
-                )}
-
-                {user.role === "dean" && (
-                  <>
-                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Head</button>
-                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Post News</button>
-                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
-                  </>
-                )}
-
-                {user.role === "head" && (
-                  <>
-                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Teacher</button>
-                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Post News</button>
-                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
-                  </>
-                )}
-
-                {user.role === "teacher" && (
-                  <>
-                    <button className={activeTab === "grades" ? "tab active" : "tab"} onClick={() => setActiveTab("grades")}>Manage Grades</button>
-                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
-                  </>
-                )}
-
-                {user.role === "student" && (
-                  <>
-                    <button className={activeTab === "grades" ? "tab active" : "tab"} onClick={() => setActiveTab("grades")}>My Grades</button>
-                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="admin-content">
-              {activeTab === "overview" && (
-                <div className="admin-card">
-                  <h3>Dashboard Overview</h3>
-                  <p>Welcome to your dashboard. Click the menu button above to access your tools.</p>
-                </div>
+              
+              {!showActions && (
+                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>
+                  (ተግባራትን ለማየት እዚህ ይጫኑ)
+                </p>
               )}
-              {activeTab === "register" && (
-                <div className="admin-card">
-                  <h3>Register New Member</h3>
-                  <p>Registration form will appear here.</p>
-                </div>
-              )}
-              {activeTab === "news" && (
-                <div className="admin-card">
-                  <h3>Post Announcement</h3>
-                  <p>News form will appear here.</p>
-                </div>
-              )}
-              {activeTab === "grades" && (
-                <div className="admin-card">
-                  <h3>Grades Management</h3>
-                  <p>Grade management interface will appear here.</p>
-                </div>
-              )}
-              {activeTab === "profile" && (
-                <div className="admin-card">
-                  <h3>Edit Profile</h3>
-                  <p>Profile edit form will appear here.</p>
+              
+              {showActions && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
+                  {user.role === "admin" && (
+                    <>
+                      <button className="dash-action-btn" onClick={() => alert("Register Dean")}>Register Dean</button>
+                      <button className="dash-action-btn" onClick={() => alert("Register College")}>Register College</button>
+                      <button className="dash-action-btn" onClick={() => alert("Add News")}>Add News</button>
+                      <button className="dash-action-btn" onClick={() => alert("Manage Users")}>Manage Users</button>
+                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => alert("Settings")}>Settings</button>
+                    </>
+                  )}
+                  {user.role === "dean" && (
+                    <>
+                      <button className="dash-action-btn" onClick={() => alert("Register Head")}>Register Head</button>
+                      <button className="dash-action-btn" onClick={() => alert("Post News")}>Post News</button>
+                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                    </>
+                  )}
+                  {user.role === "head" && (
+                    <>
+                      <button className="dash-action-btn" onClick={() => alert("Register Teacher")}>Register Teacher</button>
+                      <button className="dash-action-btn" onClick={() => alert("Post News")}>Post News</button>
+                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                    </>
+                  )}
+                  {user.role === "teacher" && (
+                    <>
+                      <button className="dash-action-btn" onClick={() => alert("Manage Grades")}>Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => alert("Edit Profile")}>Edit Profile</button>
+                    </>
+                  )}
+                  {(user.role === "student" || !user.role) && (
+                    <>
+                      <button className="dash-action-btn" onClick={() => alert("AI ረዳት")}>AI ረዳት</button>
+                      <button className="dash-action-btn" onClick={() => alert("Online Exam")}>Online Exam</button>
+                      <button className="dash-action-btn" onClick={() => alert("Score / Grade")}>Score / Grade</button>
+                      <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
