@@ -4,7 +4,6 @@ import "./App.css";
 
 function App() {
   const [page, setPage] = useState("home");
-  const [loginType, setLoginType] = useState("student");
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState(null);
@@ -16,16 +15,15 @@ function App() {
     setError("");
     setLoading(true);
     try {
-      const endpoint = "/api/login";
       const payload = { institution_id: id, password };
-      const data = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
       if (data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
         setUser(data.user);
         setPage("dashboard");
       }
     } catch (err) {
-      setError(err.message || "Login failed");
+      setError(err.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }
@@ -38,59 +36,94 @@ function App() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#051324", color: "#fff", fontFamily: "sans-serif" }}>
-      <nav style={{ padding: "16px 24px", background: "#0b1f3a", display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid #1e3a5f" }}>
-        <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>INU Hub</span>
-        <button onClick={() => setPage("home")} style={{ background: "transparent", color: "#fff", border: "1px solid #334155", padding: "8px 14px", borderRadius: "8px", cursor: "pointer" }}>Home</button>
-        <button onClick={() => setPage("about")} style={{ background: "transparent", color: "#fff", border: "1px solid #334155", padding: "8px 14px", borderRadius: "8px", cursor: "pointer" }}>About</button>
-        {!user ? (
-          <button onClick={() => setPage("login")} style={{ background: "#0284c7", color: "#fff", border: "none", padding: "8px 14px", borderRadius: "8px", cursor: "pointer" }}>Login</button>
-        ) : (
-          <>
-            <button onClick={() => setPage("dashboard")} style={{ background: "#16a34a", color: "#fff", border: "none", padding: "8px 14px", borderRadius: "8px", cursor: "pointer" }}>Dashboard</button>
-            <button onClick={handleLogout} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "8px 14px", borderRadius: "8px", cursor: "pointer" }}>Logout</button>
-          </>
-        )}
+    <div>
+      {/* Navbar */}
+      <nav className="navbar">
+        <div className="nav-logo">INU Hub</div>
+        <div className="nav-links">
+          <button onClick={() => setPage("home")}>Home</button>
+          <button onClick={() => setPage("about")}>About</button>
+          {!user ? (
+            <button className="btn-primary" onClick={() => setPage("login")}>Login</button>
+          ) : (
+            <>
+              <button onClick={() => setPage("dashboard")}>Dashboard</button>
+              <button className="btn-logout" onClick={handleLogout}>Logout</button>
+            </>
+          )}
+        </div>
       </nav>
 
+      {/* Home Page */}
       {page === "home" && (
-        <main style={{ padding: "40px 24px", maxWidth: "900px", margin: "0 auto" }}>
-          <h1 style={{ color: "#facc15" }}>Welcome to Injibara University</h1>
-          <p style={{ lineHeight: 1.8, color: "#cbd5e1" }}>Ethio Uni Hub is your gateway to academic services, AI assistance, and course management.</p>
-        </main>
+        <div className="home-container">
+          <h1>Welcome to Injibara University</h1>
+          <p>Ethio Uni Hub is your gateway to academic services, AI assistance, and course management.</p>
+        </div>
       )}
 
+      {/* About Page */}
       {page === "about" && (
-        <main style={{ padding: "40px 24px", maxWidth: "900px", margin: "0 auto" }}>
-          <h1 style={{ color: "#38bdf8" }}>About INU</h1>
-          <p style={{ lineHeight: 1.8, color: "#cbd5e1" }}>Injibara University is a public higher education institution in Injibara, Awi Zone, Amhara Region, Ethiopia.</p>
-        </main>
+        <div className="home-container">
+          <h1>About INU</h1>
+          <p>Injibara University is a public higher education institution in Injibara, Awi Zone, Amhara Region, Ethiopia, dedicated to quality teaching, research, and digital student services.</p>
+        </div>
       )}
 
+      {/* Login Page */}
       {page === "login" && (
-        <main style={{ padding: "40px 24px", maxWidth: "420px", margin: "0 auto" }}>
-          <div style={{ background: "#0b1f3a", border: "1px solid #1e3a5f", borderRadius: "16px", padding: "24px" }}>
-            <h2 style={{ color: "#facc15", marginTop: 0 }}>Login</h2>
-            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <input type="text" placeholder="Student ID / Staff Code" value={id} onChange={(e) => setId(e.target.value)} required style={{ padding: "10px", borderRadius: "8px", background: "#061426", color: "#fff", border: "1px solid #1e3a5f" }} />
-              <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ padding: "10px", borderRadius: "8px", background: "#061426", color: "#fff", border: "1px solid #1e3a5f" }} />
-              {error && <p style={{ color: "#fca5a5", margin: 0, fontSize: "14px" }}>{error}</p>}
-              <button type="submit" disabled={loading} style={{ padding: "12px", background: "#0284c7", color: "#fff", border: "none", borderRadius: "8px", fontWeight: 700, cursor: "pointer" }}>
-                {loading ? "Loading..." : "Enter"}
+        <div className="login-container">
+          <div className="login-card">
+            <h2>Welcome Back</h2>
+            <p className="subtitle">Sign in to your INU Hub account</p>
+            <form onSubmit={handleLogin}>
+              {error && <div className="error-text">{error}</div>}
+              <div className="form-group">
+                <label>Student ID / Staff Code</label>
+                <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. ADMIN001" required />
+              </div>
+              <div className="form-group">
+                <label>Password</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+              </div>
+              <button type="submit" className="btn-submit" disabled={loading}>
+                {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
           </div>
-        </main>
+        </div>
       )}
 
+      {/* Dashboard Page */}
       {page === "dashboard" && user && (
-        <main style={{ padding: "40px 24px", maxWidth: "900px", margin: "0 auto" }}>
-          <div style={{ background: "#0b1f3a", border: "1px solid #1e3a5f", borderRadius: "16px", padding: "24px" }}>
-            <h2 style={{ color: "#facc15", marginTop: 0 }}>Dashboard</h2>
-            <p>Welcome, <strong>{user.full_name}</strong></p>
-            <p style={{ color: "#94a3b8", fontSize: "14px" }}>Role: {user.role}</p>
+        <div className="dashboard-container">
+          <div className="welcome-card">
+            <div className="avatar">{user.full_name?.charAt(0) || "U"}</div>
+            <div>
+              <h1>Welcome, {user.full_name}</h1>
+              <span className="role-badge">{user.role}</span>
+            </div>
           </div>
-        </main>
+          
+          <div className="grid-cards">
+            <div className="action-card">
+              <h3>Course Registration</h3>
+              <p>Register for your upcoming semester courses easily.</p>
+            </div>
+            <div className="action-card">
+              <h3>Check Grades</h3>
+              <p>View your mid, assignment, and final exam results.</p>
+            </div>
+            <div className="action-card">
+              <h3>AI Assistant</h3>
+              <p>Ask any question about campus life or academics.</p>
+            </div>
+            <div className="action-card">
+              <h3>Telegram Bot</h3>
+              <p>Access your results and info via @ethio_uni_hub_1483_bot.</p>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
