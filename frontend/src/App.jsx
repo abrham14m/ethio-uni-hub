@@ -75,7 +75,10 @@ function App() {
             <div className="hero-content">
               <h1>Welcome to Injibara University</h1>
               <p>Explore Your Creative Potentials! Your gateway to academic excellence, AI assistance, and digital campus life.</p>
-              <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>
+              {/* የ Get Started ቁልፍ የሚታየው ተጠቃሚው ካልገባ ብቻ ነው */}
+              {!user && (
+                <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>
+              )}
             </div>
           </section>
 
