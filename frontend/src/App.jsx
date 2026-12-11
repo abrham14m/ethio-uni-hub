@@ -23,6 +23,14 @@ function App() {
   const [collegeDean, setCollegeDean] = useState("");
   const [collegesList, setCollegesList] = useState([]);
 
+  // Dean Forms State
+  const [deptName, setDeptName] = useState("");
+  const [headName, setHeadName] = useState("");
+  const [headId, setHeadId] = useState("");
+  const [headPassword, setHeadPassword] = useState("");
+  const [headDept, setHeadDept] = useState("");
+  const [departmentsList, setDepartmentsList] = useState([]);
+
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
 
@@ -40,6 +48,9 @@ function App() {
       setProfileName(parsed.full_name || "");
       setPage("dashboard");
       fetchColleges();
+      if (parsed.role === "dean" && parsed.college_id) {
+        fetchDepartments(parsed.college_id);
+      }
     }
   }, []);
 
@@ -52,6 +63,15 @@ function App() {
       }
     } catch (err) {
       console.error("Failed to fetch colleges:", err);
+    }
+  };
+
+  const fetchDepartments = async (collegeId) => {
+    try {
+      const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
+      setDepartmentsList(data.departments || []);
+    } catch (err) {
+      console.error("Failed to fetch departments:", err);
     }
   };
 
@@ -69,6 +89,9 @@ function App() {
         setProfileName(data.user.full_name || "");
         setPage("dashboard");
         fetchColleges();
+        if (data.user.role === "dean" && data.user.college_id) {
+          fetchDepartments(data.user.college_id);
+        }
       }
     } catch (err) {
       setError(err.message || "Invalid credentials");
@@ -108,6 +131,33 @@ function App() {
       setCollegeName(""); setCollegeDean(""); setActiveForm("");
       fetchColleges();
     } catch (err) { alert("ኮሌጅ መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleRegisterDepartment = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/register-department", {
+        method: "POST",
+        body: JSON.stringify({ dept_name: deptName, college_id: user.college_id }),
+      });
+      alert("ዲፓርትመንት በተሳካ ሁኔታ ተመዝግቧል!");
+      setDeptName("");
+      setActiveForm("");
+      fetchDepartments(user.college_id);
+    } catch (err) { alert("ዲፓርትመንት መመዝገብ አልተቻለም፡ " + err.message); }
+  };
+
+  const handleRegisterHead = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/register-head", {
+        method: "POST",
+        body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_name: headDept, college_id: user.college_id }),
+      });
+      alert("Head በተሳካ ሁኔታ ተመዝግቧል!");
+      setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm("");
+      fetchDepartments(user.college_id);
+    } catch (err) { alert("Head መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handlePostNews = async (e) => {
@@ -417,6 +467,43 @@ function App() {
                   <button type="submit" className="btn-admin">Register College</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
+              </div>
+            )}
+
+            {activeForm === "registerDepartment" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Register a New Department</h3>
+                <form onSubmit={handleRegisterDepartment} className="admin-form">
+                  <input type="text" placeholder="Department Name (e.g. Information Technology)" value={deptName} onChange={(e) => setDeptName(e.target.value)} required />
+                  <button type="submit" className="btn-admin">Register Department</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "registerHead" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Register a New Head</h3>
+                <form onSubmit={handleRegisterHead} className="admin-form">
+                  <input type="text" placeholder="Head Full Name" value={headName} onChange={(e) => setHeadName(e.target.value)} required />
+                  <input type="text" placeholder="Head ID (e.g. HEAD001)" value={headId} onChange={(e) => setHeadId(e.target.value)} required />
+                  <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
+                  <input type="text" placeholder="Department (e.g. IT)" value={headDept} onChange={(e) => setHeadDept(e.target.value)} required />
+                  <button type="submit" className="btn-admin">Register Head</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "viewDepartments" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>My Departments</h3>
+                <ul>
+                  {departmentsList.length > 0 ? departmentsList.map((d) => (
+                    <li key={d.dept_id}>{d.dept_name} (Head: {d.head_id || 'Unassigned'})</li>
+                  )) : <p>No departments registered yet.</p>}
+                </ul>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
 
