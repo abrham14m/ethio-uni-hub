@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+ï»¿import React, { useState } from "react";
 import { apiFetch } from "./api";
 import "./App.css";
 
@@ -37,7 +37,6 @@ function App() {
 
   return (
     <div>
-      {/* Navbar */}
       <nav className="navbar">
         <div className="nav-logo">INU Hub</div>
         <div className="nav-links">
@@ -54,7 +53,6 @@ function App() {
         </div>
       </nav>
 
-      {/* Home Page */}
       {page === "home" && (
         <div className="home-container">
           <h1>Welcome to Injibara University</h1>
@@ -62,7 +60,6 @@ function App() {
         </div>
       )}
 
-      {/* About Page */}
       {page === "about" && (
         <div className="home-container">
           <h1>About INU</h1>
@@ -70,7 +67,6 @@ function App() {
         </div>
       )}
 
-      {/* Login Page */}
       {page === "login" && (
         <div className="login-container">
           <div className="login-card">
@@ -84,7 +80,7 @@ function App() {
               </div>
               <div className="form-group">
                 <label>Password</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required />
               </div>
               <button type="submit" className="btn-submit" disabled={loading}>
                 {loading ? "Signing in..." : "Sign In"}
@@ -94,7 +90,6 @@ function App() {
         </div>
       )}
 
-      {/* Dashboard Page */}
       {page === "dashboard" && user && (
         <div className="dashboard-container">
           <div className="welcome-card">
