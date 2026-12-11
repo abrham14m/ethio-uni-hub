@@ -210,9 +210,6 @@ app.delete("/api/users/:id", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
 // 12. የኮሌጆች ዝርዝር (ለ Dropdown)
 app.get("/api/colleges", async (req, res) => {
   try {
@@ -223,3 +220,7 @@ app.get("/api/colleges", async (req, res) => {
   }
 });
 
+// ሰርቨር ማስጀመር
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
