@@ -44,14 +44,35 @@ function App() {
     }
   }, []);
 
+  // የመግቢያ ሂደት (የ Loading እና Retry ስርዓት ያለው)
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
+    
     try {
-      const payload = { institution_id: id, password };
-      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
-      if (data.token) {
+      // ሰርቨሩ እስኪነቃ ድረስ 3 ጊዜ ሞክር
+      let retries = 0;
+      let success = false;
+      let data = null;
+      
+      while (retries < 3 && !success) {
+        try {
+          const payload = { institution_id: id, password };
+          data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
+          success = true;
+        } catch (err) {
+          // የ "Failed to fetch" ስህተት ከሆነ ብቻ እንደገና ሞክር
+          if (err.message === "Failed to fetch" && retries < 2) {
+            retries++;
+            await new Promise(resolve => setTimeout(resolve, 3000)); // 3 ሰከንድ ጠብቅ
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      if (success && data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
         setUser(data.user);
@@ -59,7 +80,11 @@ function App() {
         setPage("dashboard");
       }
     } catch (err) {
-      setError(err.message || "Invalid credentials");
+      if (err.message === "Failed to fetch") {
+        setError("ሰርቨሩ ላይ መገናኘት አልተቻለም። እባክዎ ጥቂት ሰከንዶች ይጠብቁ እና እንደገና ይሞክሩ።");
+      } else {
+        setError(err.message || "Invalid credentials");
+      }
     } finally {
       setLoading(false);
     }
@@ -287,7 +312,11 @@ function App() {
             </div>
 
             <form onSubmit={handleLogin} className="dark-form">
-              {error && <div className="error-text-dark">{error}</div>}
+              {error && (
+                <div className="error-text-dark" style={{ color: '#fca5a5', background: 'rgba(220, 38, 38, 0.2)', padding: '10px', borderRadius: '8px', fontSize: '14px', marginBottom: '20px', border: '1px solid #dc2626' }}>
+                  {error}
+                </div>
+              )}
               
               <div className="form-group-dark">
                 <label>Student ID / Staff Code</label>
@@ -315,7 +344,7 @@ function App() {
               </div>
               
               <button type="submit" className="btn-submit-dark" disabled={loading}>
-                {loading ? "Signing in..." : "Sign In"}
+                {loading ? "Signing in... (Please wait)" : "Sign In"}
               </button>
             </form>
           </div>
