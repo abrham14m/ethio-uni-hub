@@ -10,7 +10,6 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // ገጹ ሲጫን የተቀመጠውን መረጃ ማንበብ
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
     const token = localStorage.getItem("ethio_uni_token");
@@ -75,7 +74,7 @@ function App() {
       {page === "about" && (
         <div className="home-container">
           <h1>About INU</h1>
-          <p>Injibara University is a public higher education institution in Injibara, Awi Zone, Amhara Region, Ethiopia, dedicated to quality teaching, research, and digital student services.</p>
+          <p>Injibara University is a public higher education institution in Injibara, Awi Zone, Amhara Region, Ethiopia.</p>
         </div>
       )}
 
@@ -105,15 +104,26 @@ function App() {
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
-          <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', textAlign: 'center' }}>
+          <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', flexDirection: 'column' }}>
             
-            <div style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '50px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)' }}>
-              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
-                እንኳን ወደ እንጅባራ ዩኒቨርሲቲ
-              </h1>
-              <h2 style={{ color: '#38bdf8', fontSize: '24px', fontWeight: 'normal' }}>
-                AI based Chatbot በደህና መጡ
-              </h2>
+            <div style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '40px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', textAlign: 'center', maxWidth: '800px', width: '100%' }}>
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ወደ እንጅባራ ዩኒቨርሲቲ</h1>
+              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: '30px' }}>AI based Chatbot በደህና መጡ</h2>
+              
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
+                <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>
+                  AI ረዳት
+                </button>
+                <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>
+                  Online Exam
+                </button>
+                <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>
+                  Score / Grade
+                </button>
+                <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>
+                  Telegram Link
+                </button>
+              </div>
             </div>
 
           </div>
