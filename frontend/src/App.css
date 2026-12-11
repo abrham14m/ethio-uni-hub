@@ -62,18 +62,6 @@ body {
   background-color: #b91c1c; 
 }
 
-/* አክቲቭ ሊንክ ስታይል (Active Link) */
-.nav-links .active-link {
-  background-color: #e0f2fe;
-  color: #0284c7;
-  border: 1px solid #bae6fd;
-}
-.nav-links .btn-primary.active-link {
-  background-color: #0369a1;
-  color: #fff;
-  box-shadow: 0 0 10px rgba(2, 132, 199, 0.5); 
-}
-
 /* ለስልክ ስክሪን ማስተካከያ (Mobile Responsiveness) */
 @media (max-width: 768px) {
   .navbar {
@@ -304,7 +292,7 @@ body {
   justify-content: center; 
   align-items: center; 
   min-height: calc(100vh - 70px);
-  background: radial-gradient(circle at top, rgba(14, 165, 233, 0.15), #020b1f 60%); /* ዳራ ተመልሷል */
+  background: radial-gradient(circle at top, rgba(14, 165, 233, 0.15), #020b1f 60%);
   padding: 20px;
 }
 

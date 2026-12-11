@@ -57,28 +57,13 @@ function App() {
           INU Hub
         </div>
         <div className="nav-links">
-          <button 
-            onClick={() => setPage("home")} 
-            className={page === "home" ? "active-link" : ""}
-          >
-            Home
-          </button>
-          <button 
-            onClick={() => setPage("about")} 
-            className={page === "about" ? "active-link" : ""}
-          >
-            About
-          </button>
+          <button onClick={() => setPage("home")}>Home</button>
+          <button onClick={() => setPage("about")}>About</button>
           {!user ? (
-            <button 
-              className={`btn-primary ${page === "login" ? "active-link" : ""}`} 
-              onClick={() => setPage("login")}
-            >
-              Login
-            </button>
+            <button className="btn-primary" onClick={() => setPage("login")}>Login</button>
           ) : (
             <>
-              <button onClick={() => setPage("dashboard")} className={page === "dashboard" ? "active-link" : ""}>Dashboard</button>
+              <button onClick={() => setPage("dashboard")}>Dashboard</button>
               <button className="btn-logout" onClick={handleLogout}>Logout</button>
             </>
           )}
@@ -226,6 +211,7 @@ function App() {
         </div>
       )}
 
+      {/* --- የዳሽቦርድ ገጽ (የየራሳቸው ሚና መሰረት ያሳያል) --- */}
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
@@ -234,9 +220,11 @@ function App() {
               style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '40px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', textAlign: 'center', maxWidth: '800px', width: '100%', cursor: showActions ? 'default' : 'pointer', transition: 'all 0.3s ease' }}
               onClick={() => !showActions && setShowActions(true)}
             >
-              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ወደ እንጅባራ ዩኒቨርሲቲ</h1>
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
+                እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}
+              </h1>
               <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
-                AI based Chatbot በደህና መጡ
+                ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}
               </h2>
               {!showActions && (
                 <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>(ለመቀጠል እዚህ ይጫኑ)</p>
@@ -244,10 +232,39 @@ function App() {
               
               {showActions && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
-                  <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>AI ረዳት</button>
-                  <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>Online Exam</button>
-                  <button className="dash-action-btn" onClick={() => alert("ውጤት መስጠት (Coming Soon)")}>Score / Grade</button>
-                  <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
+                  {/* የየራሳቸው ሚና መሰረት የሚታዩ ቁልፎች */}
+                  {user.role === "admin" && (
+                    <>
+                      <button className="dash-action-btn">Manage Users</button>
+                      <button className="dash-action-btn">System Settings</button>
+                    </>
+                  )}
+                  {user.role === "dean" && (
+                    <>
+                      <button className="dash-action-btn">College Overview</button>
+                      <button className="dash-action-btn">Manage Heads</button>
+                    </>
+                  )}
+                  {user.role === "head" && (
+                    <>
+                      <button className="dash-action-btn">Department Overview</button>
+                      <button className="dash-action-btn">Manage Teachers</button>
+                    </>
+                  )}
+                  {user.role === "teacher" && (
+                    <>
+                      <button className="dash-action-btn">My Courses</button>
+                      <button className="dash-action-btn">Grade Students</button>
+                    </>
+                  )}
+                  {(user.role === "student" || !user.role) && (
+                    <>
+                      <button className="dash-action-btn">AI ረዳት</button>
+                      <button className="dash-action-btn">Online Exam</button>
+                      <button className="dash-action-btn">Score / Grade</button>
+                      <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
