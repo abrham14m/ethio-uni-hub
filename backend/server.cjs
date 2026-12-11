@@ -122,11 +122,13 @@ app.post("/api/register-head", async (req, res) => {
   try {
     const { head_name, head_id, password, dept_name, college_id } = req.body;
     
+    // ዲፓርትመንቱ ቀድሞ ሄድ እንዳለው አረጋግጥ
     const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
     if (existingDept.length > 0) {
       return res.status(400).json({ error: "This department already has a Head." });
     }
 
+    // ዲፓርትመንቱን አግኝ ወይም ፍጠር
     const [deptResult] = await pool.query(
       "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
       [dept_name, college_id, head_id]
@@ -138,6 +140,7 @@ app.post("/api/register-head", async (req, res) => {
       deptId = dep[0].dept_id;
     }
 
+    // ሄዱን መዝግብ
     await pool.query(
       "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
       [head_id, head_name, deptId, college_id, password]

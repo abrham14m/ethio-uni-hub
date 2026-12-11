@@ -70,6 +70,9 @@ function App() {
     try {
       const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
       setDepartmentsList(data.departments || []);
+      if (data.departments && data.departments.length > 0) {
+        setHeadDept(data.departments[0].dept_name);
+      }
     } catch (err) {
       console.error("Failed to fetch departments:", err);
     }
@@ -488,7 +491,14 @@ function App() {
                   <input type="text" placeholder="Head Full Name" value={headName} onChange={(e) => setHeadName(e.target.value)} required />
                   <input type="text" placeholder="Head ID (e.g. HEAD001)" value={headId} onChange={(e) => setHeadId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
-                  <input type="text" placeholder="Department (e.g. IT)" value={headDept} onChange={(e) => setHeadDept(e.target.value)} required />
+                  
+                  {/* Department Dropdown */}
+                  <select value={headDept} onChange={(e) => setHeadDept(e.target.value)} required>
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
+                    ))}
+                  </select>
+                  
                   <button type="submit" className="btn-admin">Register Head</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
