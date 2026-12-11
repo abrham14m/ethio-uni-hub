@@ -169,8 +169,6 @@ function App() {
         <div className="login-container">
           <div className="login-card">
             <img src="/injibara-logo.png.jpg" alt="INU Logo" style={{ height: '60px', marginBottom: '20px' }} onError={(e) => e.target.style.display = 'none'} />
-            <h2>Welcome Back</h2>
-            <p className="subtitle">Sign in to your INU Hub account</p>
             <form onSubmit={handleLogin}>
               {error && <div className="error-text">{error}</div>}
               <div className="form-group">
