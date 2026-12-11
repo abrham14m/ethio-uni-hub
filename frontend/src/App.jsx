@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { apiFetch } from "./api";
 import "./App.css";
 
@@ -78,9 +78,9 @@ function App() {
         method: "POST",
         body: JSON.stringify({ dean_name: deanName, dean_id: deanId, password: deanPassword, college_name: deanCollege }),
       });
-      alert("Dean በተሳካ ሁኔታ ተመዝግቧል!");
+      alert("Dean ???? ??? ??????!");
       setDeanName(""); setDeanId(""); setDeanPassword(""); setActiveForm("");
-    } catch (err) { alert("Dean መመዝገብ አልተቻለም፡ " + err.message); }
+    } catch (err) { alert("Dean ????? ??????? " + err.message); }
   };
 
   const handleRegisterCollege = async (e) => {
@@ -90,9 +90,9 @@ function App() {
         method: "POST",
         body: JSON.stringify({ college_name: collegeName, dean_name: collegeDean }),
       });
-      alert("ኮሌጅ በተሳካ ሁኔታ ተመዝግቧል!");
+      alert("??? ???? ??? ??????!");
       setCollegeName(""); setCollegeDean(""); setActiveForm("");
-    } catch (err) { alert("ኮሌጅ መመዝገብ አልተቻለም፡ " + err.message); }
+    } catch (err) { alert("??? ????? ??????? " + err.message); }
   };
 
   const handlePostNews = async (e) => {
@@ -102,9 +102,9 @@ function App() {
         method: "POST",
         body: JSON.stringify({ title: newsTitle, content: newsContent, author: user.full_name }),
       });
-      alert("ማስታወቂያ በተሳካ ሁኔታ ተለቋል!");
+      alert("?????? ???? ??? ????!");
       setNewsTitle(""); setNewsContent(""); setActiveForm("");
-    } catch (err) { alert("ማስታወቂያ መልቀቅ አልተቻለም፡ " + err.message); }
+    } catch (err) { alert("?????? ???? ??????? " + err.message); }
   };
 
   const handleUpdateProfile = async (e) => {
@@ -114,11 +114,11 @@ function App() {
         method: "PUT",
         body: JSON.stringify({ full_name: profileName, password: profilePassword || undefined, user_id: user.user_id }),
       });
-      alert("መረጃዎ በተሳካ ሁኔታ ተስተካክሏል!");
+      alert("???? ???? ??? ???????!");
       const updatedUser = { ...user, full_name: profileName };
       localStorage.setItem("ethio_uni_user", JSON.stringify(updatedUser));
       setUser(updatedUser); setProfilePassword(""); setActiveForm("");
-    } catch (err) { alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message); }
+    } catch (err) { alert("??? ?????? ??????? " + err.message); }
   };
 
   // Manage Users Functions
@@ -132,13 +132,13 @@ function App() {
   };
 
   const handleDeleteUser = async (userId) => {
-    if (!window.confirm("ይህን ተጠቃሚ ማጥፋት እንደሚፈልጉ እርግጠኛ ነዎት?")) return;
+    if (!window.confirm("??? ???? ???? ??????? ????? ????")) return;
     try {
       await apiFetch(`/api/users/${userId}`, { method: "DELETE" });
-      alert("ተጠቃሚው በተሳካ ሁኔታ ተጠፍቷል!");
+      alert("????? ???? ??? ?????!");
       fetchUsers();
     } catch (err) {
-      alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message);
+      alert("???? ???? ??????? " + err.message);
     }
   };
 
@@ -219,7 +219,7 @@ function App() {
           
           <div className="about-grid">
             <div className="about-card">
-              <div className="about-icon">🏫</div>
+              <div className="about-icon">??</div>
               <h2>Injibara University (INU)</h2>
               <p>
                 Injibara University is a public higher education institution located in Injibara, Awi Zone, Amhara Region, Ethiopia. 
@@ -229,7 +229,7 @@ function App() {
             </div>
 
             <div className="about-card">
-              <div className="about-icon">🤖</div>
+              <div className="about-icon">??</div>
               <h2>AI-Powered Chatbot</h2>
               <p>
                 Our AI Chatbot is designed to assist students, staff, and visitors with instant answers. 
@@ -239,7 +239,7 @@ function App() {
             </div>
 
             <div className="about-card">
-              <div className="about-icon">🎯</div>
+              <div className="about-icon">??</div>
               <h2>Our Mission</h2>
               <p>
                 To produce competent, ethical, and innovative graduates through quality education, problem-solving research, and community service. 
@@ -248,7 +248,7 @@ function App() {
             </div>
 
             <div className="about-card">
-              <div className="about-icon">👁️</div>
+              <div className="about-icon">???</div>
               <h2>Our Vision</h2>
               <p>
                 To be a leading and competitive university in teaching, research, and community engagement in Ethiopia and across Africa. 
@@ -265,7 +265,7 @@ function App() {
             <div className="login-glow-circle">
               <img src="/injibara-logo.png.jpg" alt="INU Logo" onError={(e) => e.target.style.display = 'none'} />
               <h3 className="welcome-text">WELCOME</h3>
-              <p className="sub-welcome-text">እንጅባራ ዩኒቨርሲቲ</p>
+              <p className="sub-welcome-text">????? ??????</p>
             </div>
 
             <form onSubmit={handleLogin} className="dark-form">
@@ -283,7 +283,7 @@ function App() {
                     type={showPassword ? "text" : "password"} 
                     value={password} 
                     onChange={(e) => setPassword(e.target.value)} 
-                    placeholder="••••••••" 
+                    placeholder="��������" 
                     required 
                   />
                   <button 
@@ -291,7 +291,7 @@ function App() {
                     className="password-toggle-btn" 
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? "👁️" : "🙈"}
+                    {showPassword ? "???" : "??"}
                   </button>
                 </div>
               </div>
@@ -318,15 +318,15 @@ function App() {
               }}
             >
               <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
-                እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}
+                ???? ??? ?? {user.full_name || "????"}
               </h1>
               <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
-                ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}
+                ???? {user.role ? user.role.toUpperCase() : "STUDENT"}
               </h2>
               
               {!showActions && (
                 <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>
-                  (ተግባራትን ለማየት እዚህ ይጫኑ)
+                  (?????? ???? ??? ???)
                 </p>
               )}
               
@@ -366,7 +366,7 @@ function App() {
                   )}
                   {(user.role === "student" || !user.role) && (
                     <>
-                      <button className="dash-action-btn" onClick={() => alert("AI ረዳት")}>AI ረዳት</button>
+                      <button className="dash-action-btn" onClick={() => alert("AI ???")}>AI ???</button>
                       <button className="dash-action-btn" onClick={() => alert("Online Exam")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => alert("Score / Grade")}>Score / Grade</button>
                       <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
@@ -400,7 +400,7 @@ function App() {
                 <h3 style={{ color: '#facc15' }}>Register a New College</h3>
                 <form onSubmit={handleRegisterCollege} className="admin-form">
                   <input type="text" placeholder="College Name" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} required />
-                  <input type="text" placeholder="Dean Name" value={collegeDean} onChange={(e) => setCollegeDean(e.target.value)} required />
+                  <input type="text" placeholder="Dean Name (Optional)" value={collegeDean} onChange={(e) => setCollegeDean(e.target.value)} />
                   <button type="submit" className="btn-admin">Register College</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
