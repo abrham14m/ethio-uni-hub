@@ -17,10 +17,11 @@ function App() {
   const [deanName, setDeanName] = useState("");
   const [deanId, setDeanId] = useState("");
   const [deanPassword, setDeanPassword] = useState("");
-  const [deanCollege, setDeanCollege] = useState("Computing");
+  const [deanCollege, setDeanCollege] = useState("");
 
   const [collegeName, setCollegeName] = useState("");
   const [collegeDean, setCollegeDean] = useState("");
+  const [collegesList, setCollegesList] = useState([]);
 
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
@@ -38,8 +39,21 @@ function App() {
       setUser(parsed);
       setProfileName(parsed.full_name || "");
       setPage("dashboard");
+      fetchColleges();
     }
   }, []);
+
+  const fetchColleges = async () => {
+    try {
+      const data = await apiFetch("/api/colleges");
+      setCollegesList(data.colleges || []);
+      if (data.colleges && data.colleges.length > 0) {
+        setDeanCollege(data.colleges[0].college_name);
+      }
+    } catch (err) {
+      console.error("Failed to fetch colleges:", err);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -54,6 +68,7 @@ function App() {
         setUser(data.user);
         setProfileName(data.user.full_name || "");
         setPage("dashboard");
+        fetchColleges();
       }
     } catch (err) {
       setError(err.message || "Invalid credentials");
@@ -91,6 +106,7 @@ function App() {
       });
       alert("ኮሌጅ በተሳካ ሁኔታ ተመዝግቧል!");
       setCollegeName(""); setCollegeDean(""); setActiveForm("");
+      fetchColleges();
     } catch (err) { alert("ኮሌጅ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
@@ -382,9 +398,9 @@ function App() {
                   <input type="text" placeholder="Dean ID (e.g. DEAN001)" value={deanId} onChange={(e) => setDeanId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={deanPassword} onChange={(e) => setDeanPassword(e.target.value)} required />
                   <select value={deanCollege} onChange={(e) => setDeanCollege(e.target.value)}>
-                    <option value="Computing">College of Computing</option>
-                    <option value="Engineering">College of Engineering</option>
-                    <option value="Business">College of Business</option>
+                    {collegesList.map((c) => (
+                      <option key={c.college_id} value={c.college_name}>{c.college_name}</option>
+                    ))}
                   </select>
                   <button type="submit" className="btn-admin">Register Dean</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
