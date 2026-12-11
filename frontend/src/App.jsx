@@ -10,7 +10,7 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showActions, setShowActions] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); // አዲስ ስቴት ለይለፍ ቃል ማሳያ
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -57,13 +57,28 @@ function App() {
           INU Hub
         </div>
         <div className="nav-links">
-          <button onClick={() => setPage("home")}>Home</button>
-          <button onClick={() => setPage("about")}>About</button>
+          <button 
+            onClick={() => setPage("home")} 
+            className={page === "home" ? "active-link" : ""}
+          >
+            Home
+          </button>
+          <button 
+            onClick={() => setPage("about")} 
+            className={page === "about" ? "active-link" : ""}
+          >
+            About
+          </button>
           {!user ? (
-            <button className="btn-primary" onClick={() => setPage("login")}>Login</button>
+            <button 
+              className={`btn-primary ${page === "login" ? "active-link" : ""}`} 
+              onClick={() => setPage("login")}
+            >
+              Login
+            </button>
           ) : (
             <>
-              <button onClick={() => setPage("dashboard")}>Dashboard</button>
+              <button onClick={() => setPage("dashboard")} className={page === "dashboard" ? "active-link" : ""}>Dashboard</button>
               <button className="btn-logout" onClick={handleLogout}>Logout</button>
             </>
           )}
@@ -166,7 +181,6 @@ function App() {
         </div>
       )}
 
-      {/* --- አዲስ የ Login ገጽ (የምስል 2 ዲዛይን እና የምስል 1 ጽሑፍ) --- */}
       {page === "login" && (
         <div className="login-container-dark">
           <div className="login-card-dark">
@@ -232,7 +246,7 @@ function App() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
                   <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>AI ረዳት</button>
                   <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>Online Exam</button>
-                  <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>Score / Grade</button>
+                  <button className="dash-action-btn" onClick={() => alert("ውጤት መስጠት (Coming Soon)")}>Score / Grade</button>
                   <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
                 </div>
               )}
