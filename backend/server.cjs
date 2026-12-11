@@ -96,9 +96,9 @@ app.post("/api/register-department", async (req, res) => {
   try {
     const { dept_name, college_id } = req.body;
     
-    const [existing] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND college_id = ?", [dept_name, college_id]);
+    const [existing] = await pool.query("SELECT * FROM departments WHERE dept_name = ?", [dept_name]);
     if (existing.length > 0) {
-      return res.status(400).json({ error: "This department already exists in your college." });
+      return res.status(400).json({ error: "This department already exists." });
     }
 
     await pool.query(
