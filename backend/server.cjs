@@ -48,20 +48,14 @@ app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college_name } = req.body;
     
-    const [existingCollege] = await pool.query("SELECT * FROM colleges WHERE college_name = ? AND dean_id IS NOT NULL", [college_name]);
-    if (existingCollege.length > 0) {
-      return res.status(400).json({ error: "This college already has a Dean." });
-    }
-
-    const [collegeResult] = await pool.query(
-      "INSERT INTO colleges (college_name, dean_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE dean_id = VALUES(dean_id)",
-      [college_name, dean_id]
-    );
+    let [collegeRows] = await pool.query("SELECT college_id FROM colleges WHERE college_name = ?", [college_name]);
+    let collegeId;
     
-    let collegeId = collegeResult.insertId;
-    if (collegeResult.affectedRows === 0) {
-      const [col] = await pool.query("SELECT college_id FROM colleges WHERE college_name = ?", [college_name]);
-      collegeId = col[0].college_id;
+    if (collegeRows.length === 0) {
+      const [result] = await pool.query("INSERT INTO colleges (college_name) VALUES (?)", [college_name]);
+      collegeId = result.insertId;
+    } else {
+      collegeId = collegeRows[0].college_id;
     }
 
     await pool.query(
@@ -71,6 +65,7 @@ app.post("/api/register-dean", async (req, res) => {
 
     res.json({ message: "Dean registered successfully!" });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Failed to register dean." });
   }
 });
@@ -122,13 +117,11 @@ app.post("/api/register-head", async (req, res) => {
   try {
     const { head_name, head_id, password, dept_name, college_id } = req.body;
     
-    // ዲፓርትመንቱ ቀድሞ ሄድ እንዳለው አረጋግጥ
     const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
     if (existingDept.length > 0) {
       return res.status(400).json({ error: "This department already has a Head." });
     }
 
-    // ዲፓርትመንቱን አግኝ ወይም ፍጠር
     const [deptResult] = await pool.query(
       "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
       [dept_name, college_id, head_id]
@@ -140,7 +133,6 @@ app.post("/api/register-head", async (req, res) => {
       deptId = dep[0].dept_id;
     }
 
-    // ሄዱን መዝግብ
     await pool.query(
       "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
       [head_id, head_name, deptId, college_id, password]
