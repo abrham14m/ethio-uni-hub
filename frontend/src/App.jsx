@@ -71,7 +71,6 @@ function App() {
 
       {page === "home" && (
         <div className="home-page-wrapper">
-          {/* Hero Section */}
           <section className="hero-section">
             <div className="hero-content">
               <h1>Welcome to Injibara University</h1>
@@ -80,7 +79,6 @@ function App() {
             </div>
           </section>
 
-          {/* Gallery Section */}
           <section className="gallery-section">
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
@@ -103,7 +101,6 @@ function App() {
             </div>
           </section>
 
-          {/* Info Section */}
           <section className="info-section">
             <div className="info-card">
               <h3>First International Conference</h3>

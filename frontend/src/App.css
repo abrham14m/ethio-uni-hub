@@ -2,8 +2,8 @@
 
 body {
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #f8fafc; /* ነጭ ዳራ */
-  color: #0f172a; /* ጥቁር ጽሑፍ */
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
 /* Navbar */
@@ -100,7 +100,7 @@ body {
 .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37, 99, 235, 0.4); }
 .error-text { color: #dc2626; background: #fee2e2; padding: 10px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; border: 1px solid #fecaca; }
 
-/* Dashboard (ይህ እንዳለ ይቀጥል ጥቁር ሆኖ) */
+/* Dashboard */
 .dashboard-wrapper {
   position: relative; min-height: calc(100vh - 70px);
   background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
