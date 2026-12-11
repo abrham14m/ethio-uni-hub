@@ -10,6 +10,7 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showActions, setShowActions] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); // አዲስ ስቴት ለይለፍ ቃል ማሳያ
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -182,10 +183,27 @@ function App() {
                 <label>Student ID / Staff Code</label>
                 <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. STU001" required />
               </div>
+              
               <div className="form-group-dark">
                 <label>Password</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                <div className="password-input-wrapper">
+                  <input 
+                    type={showPassword ? "text" : "password"} 
+                    value={password} 
+                    onChange={(e) => setPassword(e.target.value)} 
+                    placeholder="••••••••" 
+                    required 
+                  />
+                  <button 
+                    type="button" 
+                    className="password-toggle-btn" 
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? "👁️" : "🙈"}
+                  </button>
+                </div>
               </div>
+              
               <button type="submit" className="btn-submit-dark" disabled={loading}>
                 {loading ? "Signing in..." : "Sign In"}
               </button>
