@@ -9,6 +9,8 @@ function App() {
   const [user, setUser] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // አዲስ ስቴት፡ ቁልፎቹ መታየት አለመታየታቸውን ለመቆጣጠር
+  const [showActions, setShowActions] = useState(false);
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -44,6 +46,7 @@ function App() {
     localStorage.removeItem("ethio_uni_user");
     setUser(null);
     setPage("home");
+    setShowActions(false);
   };
 
   return (
@@ -106,24 +109,49 @@ function App() {
           <div className="dashboard-overlay"></div>
           <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', flexDirection: 'column' }}>
             
-            <div style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '40px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', textAlign: 'center', maxWidth: '800px', width: '100%' }}>
+            {/* ዋናው ካርድ - መጀመሪያ ጽሑፉ ብቻ ይታያል */}
+            <div 
+              style={{ 
+                background: 'rgba(6, 21, 46, 0.9)', 
+                padding: '40px', 
+                borderRadius: '20px', 
+                border: '1px solid #38bdf8', 
+                boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', 
+                textAlign: 'center', 
+                maxWidth: '800px', 
+                width: '100%',
+                cursor: showActions ? 'default' : 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+              onClick={() => !showActions && setShowActions(true)}
+            >
               <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ወደ እንጅባራ ዩኒቨርሲቲ</h1>
-              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: '30px' }}>AI based Chatbot በደህና መጡ</h2>
+              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
+                AI based Chatbot በደህና መጡ
+              </h2>
+              {!showActions && (
+                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>
+                  (ለመቀጠል እዚህ ይጫኑ)
+                </p>
+              )}
               
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
-                <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>
-                  AI ረዳት
-                </button>
-                <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>
-                  Online Exam
-                </button>
-                <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>
-                  Score / Grade
-                </button>
-                <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>
-                  Telegram Link
-                </button>
-              </div>
+              {/* ቁልፎቹ - ሲነካ ብቻ ይታያሉ */}
+              {showActions && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
+                  <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>
+                    AI ረዳት
+                  </button>
+                  <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>
+                    Online Exam
+                  </button>
+                  <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>
+                    Score / Grade
+                  </button>
+                  <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>
+                    Telegram Link
+                  </button>
+                </div>
+              )}
             </div>
 
           </div>
