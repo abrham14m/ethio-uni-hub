@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { apiFetch } from "./api";
 import "./App.css";
 
@@ -10,6 +10,16 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // ገጹ ሲጫን የተቀመጠውን መረጃ ማንበብ
+  useEffect(() => {
+    const savedUser = localStorage.getItem("ethio_uni_user");
+    const token = localStorage.getItem("ethio_uni_token");
+    if (savedUser && token) {
+      setUser(JSON.parse(savedUser));
+      setPage("dashboard");
+    }
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
@@ -19,6 +29,7 @@ function App() {
       const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
       if (data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
+        localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
         setUser(data.user);
         setPage("dashboard");
       }
@@ -31,6 +42,7 @@ function App() {
 
   const handleLogout = () => {
     localStorage.removeItem("ethio_uni_token");
+    localStorage.removeItem("ethio_uni_user");
     setUser(null);
     setPage("home");
   };
