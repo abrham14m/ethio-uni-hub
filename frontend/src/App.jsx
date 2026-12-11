@@ -93,32 +93,15 @@ function App() {
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
-          <div className="dashboard-content">
+          <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', textAlign: 'center' }}>
             
-            <div className="dash-header">
-              <span style={{color: '#38bdf8', fontSize: '12px', fontWeight: 'bold', letterSpacing: '2px'}}>ROLE: {user.role.toUpperCase()} PORTAL</span>
-              <h1>Student Academic Portal</h1>
-              <div className="user-info">
-                {user.full_name} • {user.institution_id} • Year 1 / Sem 1
-              </div>
-            </div>
-
-            <div className="dash-tabs">
-              <button className="dash-tab-btn active">ውጤት መመልከት</button>
-              <button className="dash-tab-btn">AI ካርታ</button>
-              <button className="dash-tab-btn">የኮርስ ቻርት</button>
-              <button className="dash-tab-btn">ኮርሶች መዝገብ</button>
-              <button className="dash-tab-btn">Telegram Bot (@ethio_uni_hub_1483_bot)</button>
-            </div>
-
-            <div className="dash-section" style={{ marginBottom: '40px' }}>
-              <h2>Campus AI</h2>
-              <p className="empty-state">እንኳን ደህና መጡ ወደ INU CHAT BOT</p>
-            </div>
-
-            <div className="dash-section">
-              <h2>Semester Results</h2>
-              <p className="empty-state">Grades have not been released yet.</p>
+            <div style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '50px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)' }}>
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
+                እንኳን ወደ እንጅባራ ዩኒቨርሲቲ
+              </h1>
+              <h2 style={{ color: '#38bdf8', fontSize: '24px', fontWeight: 'normal' }}>
+                AI based Chatbot በደህና መጡ
+              </h2>
             </div>
 
           </div>
