@@ -9,7 +9,6 @@ function App() {
   const [user, setUser] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  // አዲስ ስቴት፡ ቁልፎቹ መታየት አለመታየታቸውን ለመቆጣጠር
   const [showActions, setShowActions] = useState(false);
 
   useEffect(() => {
@@ -52,7 +51,10 @@ function App() {
   return (
     <div>
       <nav className="navbar">
-        <div className="nav-logo">INU Hub</div>
+        <div className="nav-logo" onClick={() => setPage("home")} style={{ cursor: 'pointer' }}>
+          <img src="/inu-logo.png" alt="INU" style={{ height: '40px', marginRight: '10px', verticalAlign: 'middle' }} onError={(e) => e.target.style.display = 'none'} />
+          INU Hub
+        </div>
         <div className="nav-links">
           <button onClick={() => setPage("home")}>Home</button>
           <button onClick={() => setPage("about")}>About</button>
@@ -67,10 +69,48 @@ function App() {
         </div>
       </nav>
 
+      {/* --- አዲስ የ Home Page ዲዛይን --- */}
       {page === "home" && (
-        <div className="home-container">
-          <h1>Welcome to Injibara University</h1>
-          <p>Ethio Uni Hub is your gateway to academic services, AI assistance, and course management.</p>
+        <div className="home-page-wrapper">
+          {/* የመግቢያ ክፍል (Hero Section) */}
+          <section className="hero-section">
+            <div className="hero-content">
+              <h1>Welcome to Injibara University</h1>
+              <p>Explore Your Creative Potentials! Your gateway to academic excellence, AI assistance, and digital campus life.</p>
+              <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>
+            </div>
+          </section>
+
+          {/* የምስል ጋለሪ (Gallery Section) */}
+          <section className="gallery-section">
+            <h2 className="section-title">Campus Life & Events</h2>
+            <div className="gallery-grid">
+              <div className="gallery-item">
+                <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop" alt="Campus Gate" />
+                <div className="gallery-caption">Main Campus Gate</div>
+              </div>
+              <div className="gallery-item">
+                <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop" alt="Students" />
+                <div className="gallery-caption">Student Life</div>
+              </div>
+              <div className="gallery-item">
+                <img src="https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop" alt="Library" />
+                <div className="gallery-caption">Digital Library</div>
+              </div>
+            </div>
+          </section>
+
+          {/* የመረጃ ካርዶች (Info Cards) */}
+          <section className="info-section">
+            <div className="info-card">
+              <h3>First International Conference</h3>
+              <p>AI, Cybersecurity, and Digital Economy. Join us on May 16, 2026.</p>
+            </div>
+            <div className="info-card">
+              <h3>Explore Your Potential</h3>
+              <p>Injibara University is committed to quality teaching, research, and community service.</p>
+            </div>
+          </section>
         </div>
       )}
 
@@ -108,21 +148,8 @@ function App() {
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
           <div className="dashboard-content" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', flexDirection: 'column' }}>
-            
-            {/* ዋናው ካርድ - መጀመሪያ ጽሑፉ ብቻ ይታያል */}
             <div 
-              style={{ 
-                background: 'rgba(6, 21, 46, 0.9)', 
-                padding: '40px', 
-                borderRadius: '20px', 
-                border: '1px solid #38bdf8', 
-                boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', 
-                textAlign: 'center', 
-                maxWidth: '800px', 
-                width: '100%',
-                cursor: showActions ? 'default' : 'pointer',
-                transition: 'all 0.3s ease'
-              }}
+              style={{ background: 'rgba(6, 21, 46, 0.9)', padding: '40px', borderRadius: '20px', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', textAlign: 'center', maxWidth: '800px', width: '100%', cursor: showActions ? 'default' : 'pointer', transition: 'all 0.3s ease' }}
               onClick={() => !showActions && setShowActions(true)}
             >
               <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ወደ እንጅባራ ዩኒቨርሲቲ</h1>
@@ -130,30 +157,18 @@ function App() {
                 AI based Chatbot በደህና መጡ
               </h2>
               {!showActions && (
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>
-                  (ለመቀጠል እዚህ ይጫኑ)
-                </p>
+                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>(ለመቀጠል እዚህ ይጫኑ)</p>
               )}
               
-              {/* ቁልፎቹ - ሲነካ ብቻ ይታያሉ */}
               {showActions && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
-                  <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>
-                    AI ረዳት
-                  </button>
-                  <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>
-                    Online Exam
-                  </button>
-                  <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>
-                    Score / Grade
-                  </button>
-                  <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>
-                    Telegram Link
-                  </button>
+                  <button className="dash-action-btn" onClick={() => alert("AI Assistant ክፈት (Coming Soon)")}>AI ረዳት</button>
+                  <button className="dash-action-btn" onClick={() => alert("የኦንላይን ፈተና (Coming Soon)")}>Online Exam</button>
+                  <button className="dash-action-btn" onClick={() => alert("ውጤት መመልከት (Coming Soon)")}>Score / Grade</button>
+                  <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
                 </div>
               )}
             </div>
-
           </div>
         </div>
       )}
