@@ -52,7 +52,7 @@ function App() {
     <div>
       <nav className="navbar">
         <div className="nav-logo" onClick={() => setPage("home")} style={{ cursor: 'pointer' }}>
-          <img src="/injibara-logo.png.jpg" alt="INU Logo" style={{ height: '45px', marginRight: '10px', verticalAlign: 'middle' }} onError={(e) => e.target.style.display = 'none'} />
+          <img src="/inu-logo.png" alt="INU Logo" style={{ height: '45px', marginRight: '10px', verticalAlign: 'middle' }} onError={(e) => e.target.style.display = 'none'} />
           INU Hub
         </div>
         <div className="nav-links">
@@ -85,19 +85,19 @@ function App() {
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
               <div className="gallery-item">
-                <img src="/cb12.jpg" alt="Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/gate.jpg" alt="Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Main Campus Gate</div>
               </div>
               <div className="gallery-item">
-                <img src="/maxresdefault.jpg" alt="Campus View" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/campus1.jpg" alt="Campus View" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Campus Life</div>
               </div>
               <div className="gallery-item">
-                <img src="/photo_2.jpg" alt="Students" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/students.jpg" alt="Students" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Students</div>
               </div>
               <div className="gallery-item">
-                <img src="/INU_Conference_01.png" alt="Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
+                <img src="/conference.png" alt="Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">International Conference</div>
               </div>
             </div>
@@ -116,17 +116,42 @@ function App() {
         </div>
       )}
 
+      {/* --- አዲስ የ About Page ዲዛይን --- */}
       {page === "about" && (
-        <div className="home-container">
-          <h1>About INU</h1>
-          <p>Injibara University is a public higher education institution in Injibara, Awi Zone, Amhara Region, Ethiopia.</p>
+        <div className="about-page-wrapper">
+          <div className="about-hero">
+            <h1>About INU & AI Chatbot</h1>
+            <p>Discover our history, our mission, and how we are integrating Artificial Intelligence to serve our community better.</p>
+          </div>
+          
+          <div className="about-grid">
+            <div className="about-card">
+              <div className="about-icon">🏫</div>
+              <h2>Injibara University (INU)</h2>
+              <p>
+                Injibara University is a public higher education institution located in Injibara, Awi Zone, Amhara Region, Ethiopia. 
+                Established to provide quality education, the university is committed to excellence in teaching, research, and community service. 
+                With a beautiful green campus, modern facilities, and a dedication to exploring creative potentials, INU is shaping the future leaders of Ethiopia.
+              </p>
+            </div>
+
+            <div className="about-card">
+              <div className="about-icon">🤖</div>
+              <h2>AI-Powered Chatbot</h2>
+              <p>
+                Our AI Chatbot is designed to assist students, staff, and visitors with instant answers. 
+                Whether you need information about campus life, academic schedules, exams, or general inquiries, our intelligent assistant is available 24/7. 
+                It also integrates with Telegram, allowing you to check your grades (Mid, Assignment, Final) and access campus services directly from your phone.
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
       {page === "login" && (
         <div className="login-container">
           <div className="login-card">
-            <img src="/injibara-logo.png.jpg" alt="INU Logo" style={{ height: '60px', marginBottom: '20px' }} onError={(e) => e.target.style.display = 'none'} />
+            <img src="/inu-logo.png" alt="INU Logo" style={{ height: '60px', marginBottom: '20px' }} onError={(e) => e.target.style.display = 'none'} />
             <h2>Welcome Back</h2>
             <p className="subtitle">Sign in to your INU Hub account</p>
             <form onSubmit={handleLogin}>
