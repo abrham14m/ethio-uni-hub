@@ -69,10 +69,9 @@ function App() {
         </div>
       </nav>
 
-      {/* --- አዲስ የ Home Page ዲዛይን --- */}
       {page === "home" && (
         <div className="home-page-wrapper">
-          {/* የመግቢያ ክፍል (Hero Section) */}
+          {/* Hero Section */}
           <section className="hero-section">
             <div className="hero-content">
               <h1>Welcome to Injibara University</h1>
@@ -81,26 +80,30 @@ function App() {
             </div>
           </section>
 
-          {/* የምስል ጋለሪ (Gallery Section) */}
+          {/* Gallery Section */}
           <section className="gallery-section">
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
               <div className="gallery-item">
-                <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop" alt="Campus Gate" />
+                <img src="/1.jpg" alt="Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Main Campus Gate</div>
               </div>
               <div className="gallery-item">
-                <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop" alt="Students" />
+                <img src="/2.jpg" alt="Students" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Student Life</div>
               </div>
               <div className="gallery-item">
-                <img src="https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop" alt="Library" />
+                <img src="/3.jpg" alt="Library" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Digital Library</div>
+              </div>
+              <div className="gallery-item">
+                <img src="/4.jpg" alt="Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
+                <div className="gallery-caption">International Conference</div>
               </div>
             </div>
           </section>
 
-          {/* የመረጃ ካርዶች (Info Cards) */}
+          {/* Info Section */}
           <section className="info-section">
             <div className="info-card">
               <h3>First International Conference</h3>
