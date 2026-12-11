@@ -13,19 +13,21 @@ function App() {
   const [showActions, setShowActions] = useState(false);
   const [activeForm, setActiveForm] = useState("");
 
-  // Dean Form State
+  // Dean State
   const [deanName, setDeanName] = useState("");
   const [deanId, setDeanId] = useState("");
   const [deanPassword, setDeanPassword] = useState("");
   const [deanCollege, setDeanCollege] = useState("Computing");
+  const [departments, setDepartments] = useState([]);
 
-  // Head Form State
+  // Head State
   const [headName, setHeadName] = useState("");
   const [headId, setHeadId] = useState("");
   const [headPassword, setHeadPassword] = useState("");
   const [headDept, setHeadDept] = useState("");
+  const [headCollegeId, setHeadCollegeId] = useState("");
 
-  // News Form State
+  // News State
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
 
@@ -41,50 +43,31 @@ function App() {
       setUser(parsed);
       setProfileName(parsed.full_name || "");
       setPage("dashboard");
+      if (parsed.role === "dean") {
+        fetchDepartments(parsed.college_id);
+      }
     }
   }, []);
 
-  // የመግቢያ ሂደት (የ Loading እና Retry ስርዓት ያለው)
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-    
     try {
-      // ሰርቨሩ እስኪነቃ ድረስ 3 ጊዜ ሞክር
-      let retries = 0;
-      let success = false;
-      let data = null;
-      
-      while (retries < 3 && !success) {
-        try {
-          const payload = { institution_id: id, password };
-          data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
-          success = true;
-        } catch (err) {
-          // የ "Failed to fetch" ስህተት ከሆነ ብቻ እንደገና ሞክር
-          if (err.message === "Failed to fetch" && retries < 2) {
-            retries++;
-            await new Promise(resolve => setTimeout(resolve, 3000)); // 3 ሰከንድ ጠብቅ
-          } else {
-            throw err;
-          }
-        }
-      }
-
-      if (success && data.token) {
+      const payload = { institution_id: id, password };
+      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
+      if (data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
         setUser(data.user);
         setProfileName(data.user.full_name || "");
         setPage("dashboard");
+        if (data.user.role === "dean") {
+          fetchDepartments(data.user.college_id);
+        }
       }
     } catch (err) {
-      if (err.message === "Failed to fetch") {
-        setError("ሰርቨሩ ላይ መገናኘት አልተቻለም። እባክዎ ጥቂት ሰከንዶች ይጠብቁ እና እንደገና ይሞክሩ።");
-      } else {
-        setError(err.message || "Invalid credentials");
-      }
+      setError(err.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }
@@ -98,26 +81,25 @@ function App() {
     setShowActions(false);
   };
 
+  const fetchDepartments = async (collegeId) => {
+    try {
+      const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
+      setDepartments(data.departments || []);
+    } catch (err) {
+      console.error("Failed to fetch departments:", err);
+    }
+  };
+
   const handleRegisterDean = async (e) => {
     e.preventDefault();
     try {
       await apiFetch("/api/register-dean", {
         method: "POST",
-        body: JSON.stringify({
-          dean_name: deanName,
-          dean_id: deanId,
-          password: deanPassword,
-          college: deanCollege
-        }),
+        body: JSON.stringify({ dean_name: deanName, dean_id: deanId, password: deanPassword, college_name: deanCollege }),
       });
       alert("Dean በተሳካ ሁኔታ ተመዝግቧል!");
-      setDeanName("");
-      setDeanId("");
-      setDeanPassword("");
-      setActiveForm("");
-    } catch (err) {
-      alert("Dean መመዝገብ አልተቻለም፡ " + err.message);
-    }
+      setDeanName(""); setDeanId(""); setDeanPassword(""); setActiveForm("");
+    } catch (err) { alert("Dean መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterHead = async (e) => {
@@ -125,22 +107,12 @@ function App() {
     try {
       await apiFetch("/api/register-head", {
         method: "POST",
-        body: JSON.stringify({
-          head_name: headName,
-          head_id: headId,
-          password: headPassword,
-          department: headDept
-        }),
+        body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_name: headDept, college_id: user.college_id }),
       });
       alert("Head በተሳካ ሁኔታ ተመዝግቧል!");
-      setHeadName("");
-      setHeadId("");
-      setHeadPassword("");
-      setHeadDept("");
-      setActiveForm("");
-    } catch (err) {
-      alert("Head መመዝገብ አልተቻለም፡ " + err.message);
-    }
+      setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm("");
+      fetchDepartments(user.college_id);
+    } catch (err) { alert("Head መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handlePostNews = async (e) => {
@@ -148,19 +120,11 @@ function App() {
     try {
       await apiFetch("/api/post-news", {
         method: "POST",
-        body: JSON.stringify({
-          title: newsTitle,
-          content: newsContent,
-          author: user.full_name
-        }),
+        body: JSON.stringify({ title: newsTitle, content: newsContent, author: user.full_name }),
       });
       alert("ማስታወቂያ በተሳካ ሁኔታ ተለቋል!");
-      setNewsTitle("");
-      setNewsContent("");
-      setActiveForm("");
-    } catch (err) {
-      alert("ማስታወቂያ መልቀቅ አልተቻለም፡ " + err.message);
-    }
+      setNewsTitle(""); setNewsContent(""); setActiveForm("");
+    } catch (err) { alert("ማስታወቂያ መልቀቅ አልተቻለም፡ " + err.message); }
   };
 
   const handleUpdateProfile = async (e) => {
@@ -168,21 +132,13 @@ function App() {
     try {
       await apiFetch("/api/update-profile", {
         method: "PUT",
-        body: JSON.stringify({
-          full_name: profileName,
-          password: profilePassword || undefined,
-          user_id: user.user_id
-        }),
+        body: JSON.stringify({ full_name: profileName, password: profilePassword || undefined, user_id: user.user_id }),
       });
       alert("መረጃዎ በተሳካ ሁኔታ ተስተካክሏል!");
       const updatedUser = { ...user, full_name: profileName };
       localStorage.setItem("ethio_uni_user", JSON.stringify(updatedUser));
-      setUser(updatedUser);
-      setProfilePassword("");
-      setActiveForm("");
-    } catch (err) {
-      alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message);
-    }
+      setUser(updatedUser); setProfilePassword(""); setActiveForm("");
+    } catch (err) { alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message); }
   };
 
   return (
@@ -312,11 +268,7 @@ function App() {
             </div>
 
             <form onSubmit={handleLogin} className="dark-form">
-              {error && (
-                <div className="error-text-dark" style={{ color: '#fca5a5', background: 'rgba(220, 38, 38, 0.2)', padding: '10px', borderRadius: '8px', fontSize: '14px', marginBottom: '20px', border: '1px solid #dc2626' }}>
-                  {error}
-                </div>
-              )}
+              {error && <div className="error-text-dark">{error}</div>}
               
               <div className="form-group-dark">
                 <label>Student ID / Staff Code</label>
@@ -344,7 +296,7 @@ function App() {
               </div>
               
               <button type="submit" className="btn-submit-dark" disabled={loading}>
-                {loading ? "Signing in... (Please wait)" : "Sign In"}
+                {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
           </div>
@@ -359,16 +311,9 @@ function App() {
               className="welcome-card" 
               onClick={() => setShowActions(!showActions)}
               style={{ 
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                background: 'rgba(6, 21, 46, 0.9)',
-                border: '1px solid #38bdf8',
-                boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)',
-                borderRadius: '20px',
-                padding: '40px',
-                textAlign: 'center',
-                maxWidth: '800px',
-                margin: '0 auto'
+                cursor: 'pointer', transition: 'all 0.3s ease', background: 'rgba(6, 21, 46, 0.9)',
+                border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)',
+                borderRadius: '20px', padding: '40px', textAlign: 'center', maxWidth: '800px', margin: '0 auto'
               }}
             >
               <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
@@ -401,6 +346,7 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerHead")}>Register Head</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("viewDepartments")}>My Departments</button>
                     </>
                   )}
                   {user.role === "head" && (
@@ -428,7 +374,6 @@ function App() {
               )}
             </div>
 
-            {/* Forms Section */}
             {activeForm === "registerDean" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Register a New Dean</h3>
@@ -482,6 +427,18 @@ function App() {
                   <button type="submit" className="btn-admin">Update Profile</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
+              </div>
+            )}
+
+            {activeForm === "viewDepartments" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>My Departments</h3>
+                <ul>
+                  {departments.length > 0 ? departments.map((d) => (
+                    <li key={d.dept_id}>{d.dept_name} (Head: {d.head_id || 'Unassigned'})</li>
+                  )) : <p>No departments registered yet.</p>}
+                </ul>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
 

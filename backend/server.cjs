@@ -36,26 +36,40 @@ app.post("/api/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials." });
     }
 
-    const token = jwt.sign({ id: user.user_id, role: user.role }, JWT_SECRET);
+    const token = jwt.sign({ id: user.user_id, role: user.role, college_id: user.college_id, dept_id: user.dept_id }, JWT_SECRET);
     res.json({ token, user });
   } catch (err) {
     res.status(500).json({ error: "Login failed." });
   }
 });
 
-// 3. Dean መመዝገቢያ
+// 3. Dean መመዝገቢያ (አንድ ዲን ለአንድ ኮሌጅ)
 app.post("/api/register-dean", async (req, res) => {
   try {
-    const { dean_name, dean_id, password, college } = req.body;
+    const { dean_name, dean_id, password, college_name } = req.body;
     
-    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [dean_id]);
-    if (existing.length > 0) {
-      return res.status(400).json({ error: "This ID is already registered." });
+    // ኮሌጁ ቀድሞ ዲን እንዳለው አረጋግጥ
+    const [existingCollege] = await pool.query("SELECT * FROM colleges WHERE college_name = ? AND dean_id IS NOT NULL", [college_name]);
+    if (existingCollege.length > 0) {
+      return res.status(400).json({ error: "This college already has a Dean." });
     }
 
+    // አዲስ ኮሌጅ ፍጠር (ዲን ከሌለው)
+    const [collegeResult] = await pool.query(
+      "INSERT INTO colleges (college_name, dean_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE dean_id = VALUES(dean_id)",
+      [college_name, dean_id]
+    );
+    
+    let collegeId = collegeResult.insertId;
+    if (collegeResult.affectedRows === 0) {
+      const [col] = await pool.query("SELECT college_id FROM colleges WHERE college_name = ?", [college_name]);
+      collegeId = col[0].college_id;
+    }
+
+    // ዲኑን መዝግብ
     await pool.query(
-      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, 'dean', ?, ?)",
-      [dean_id, dean_name, college, password]
+      "INSERT INTO users (institution_id, full_name, role, college_id, password_hash) VALUES (?, ?, 'dean', ?, ?)",
+      [dean_id, dean_name, collegeId, password]
     );
 
     res.json({ message: "Dean registered successfully!" });
@@ -64,19 +78,33 @@ app.post("/api/register-dean", async (req, res) => {
   }
 });
 
-// 4. Head መመዝገቢያ
+// 4. Head መመዝገቢያ (አንድ ሄድ ለአንድ ዲፓርትመንት)
 app.post("/api/register-head", async (req, res) => {
   try {
-    const { head_name, head_id, password, department } = req.body;
+    const { head_name, head_id, password, dept_name, college_id } = req.body;
     
-    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [head_id]);
-    if (existing.length > 0) {
-      return res.status(400).json({ error: "This ID is already registered." });
+    // ዲፓርትመንቱ ቀድሞ ሄድ እንዳለው አረጋግጥ
+    const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
+    if (existingDept.length > 0) {
+      return res.status(400).json({ error: "This department already has a Head." });
     }
 
+    // አዲስ ዲፓርትመንት ፍጠር (ሄድ ከሌለው)
+    const [deptResult] = await pool.query(
+      "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
+      [dept_name, college_id, head_id]
+    );
+
+    let deptId = deptResult.insertId;
+    if (deptResult.affectedRows === 0) {
+      const [dep] = await pool.query("SELECT dept_id FROM departments WHERE dept_name = ?", [dept_name]);
+      deptId = dep[0].dept_id;
+    }
+
+    // ሄዱን መዝግብ
     await pool.query(
-      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, 'head', ?, ?)",
-      [head_id, head_name, department, password]
+      "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
+      [head_id, head_name, deptId, college_id, password]
     );
 
     res.json({ message: "Head registered successfully!" });
@@ -104,15 +132,9 @@ app.put("/api/update-profile", async (req, res) => {
   try {
     const { full_name, password, user_id } = req.body;
     if (password) {
-      await pool.query(
-        "UPDATE users SET full_name = ?, password_hash = ? WHERE user_id = ?",
-        [full_name, password, user_id]
-      );
+      await pool.query("UPDATE users SET full_name = ?, password_hash = ? WHERE user_id = ?", [full_name, password, user_id]);
     } else {
-      await pool.query(
-        "UPDATE users SET full_name = ? WHERE user_id = ?",
-        [full_name, user_id]
-      );
+      await pool.query("UPDATE users SET full_name = ? WHERE user_id = ?", [full_name, user_id]);
     }
     res.json({ message: "Profile updated successfully!" });
   } catch (err) {
@@ -120,7 +142,17 @@ app.put("/api/update-profile", async (req, res) => {
   }
 });
 
-// ሰርቨር ማስጀመር
+// 7. የዲን ዲፓርትመንቶች ዝርዝር
+app.get("/api/dean/departments", async (req, res) => {
+  try {
+    const { college_id } = req.query;
+    const [rows] = await pool.query("SELECT * FROM departments WHERE college_id = ?", [college_id]);
+    res.json({ departments: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch departments." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
