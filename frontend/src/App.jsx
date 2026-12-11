@@ -492,7 +492,6 @@ function App() {
                   <input type="text" placeholder="Head ID (e.g. HEAD001)" value={headId} onChange={(e) => setHeadId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
                   
-                  {/* Department Dropdown */}
                   <select value={headDept} onChange={(e) => setHeadDept(e.target.value)} required>
                     {departmentsList.map((d) => (
                       <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
