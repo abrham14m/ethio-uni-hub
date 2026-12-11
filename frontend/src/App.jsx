@@ -10,8 +10,10 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showAdminMenu, setShowAdminMenu] = useState(false);
-  const [adminTab, setAdminTab] = useState("overview");
+
+  // ለሁሉም ሚናዎች የሚሆን የMenu Toggle State
+  const [showMenu, setShowMenu] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -47,7 +49,7 @@ function App() {
     localStorage.removeItem("ethio_uni_user");
     setUser(null);
     setPage("home");
-    setShowAdminMenu(false);
+    setShowMenu(false);
   };
 
   return (
@@ -212,6 +214,7 @@ function App() {
         </div>
       )}
 
+      {/* --- የዳሽቦርድ ገጽ (ለሁሉም ሚናዎች የተለያዩ ቁልፎች) --- */}
       {page === "dashboard" && user && (
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
@@ -226,98 +229,90 @@ function App() {
               </h2>
             </div>
 
-            {user.role === "admin" && (
-              <div className="admin-dashboard">
-                <div className="admin-menu-toggle" onClick={() => setShowAdminMenu(!showAdminMenu)}>
-                  ☰ Admin Menu {showAdminMenu ? "▲" : "▼"}
-                </div>
+            {/* የሁሉም ሚናዎች የጋራ Toggle Menu */}
+            <div className="admin-menu-toggle" onClick={() => setShowMenu(!showMenu)}>
+              ☰ Dashboard Menu {showMenu ? "▲" : "▼"}
+            </div>
+
+            {showMenu && (
+              <div className="admin-tabs">
+                <button className={activeTab === "overview" ? "tab active" : "tab"} onClick={() => setActiveTab("overview")}>Overview</button>
                 
-                {showAdminMenu && (
-                  <div className="admin-tabs">
-                    <button className={adminTab === "overview" ? "tab active" : "tab"} onClick={() => setAdminTab("overview")}>Overview</button>
-                    <button className={adminTab === "register" ? "tab active" : "tab"} onClick={() => setAdminTab("register")}>Register Dean</button>
-                    <button className={adminTab === "college" ? "tab active" : "tab"} onClick={() => setAdminTab("college")}>Register College</button>
-                    <button className={adminTab === "news" ? "tab active" : "tab"} onClick={() => setAdminTab("news")}>Add News</button>
-                    <button className={adminTab === "manage" ? "tab active" : "tab"} onClick={() => setAdminTab("manage")}>Manage Users</button>
-                    <button className={adminTab === "profile" ? "tab active" : "tab"} onClick={() => setAdminTab("profile")}>Edit Profile</button>
-                    <button className={adminTab === "settings" ? "tab active" : "tab"} onClick={() => setAdminTab("settings")}>Settings</button>
-                  </div>
+                {user.role === "admin" && (
+                  <>
+                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Dean</button>
+                    <button className={activeTab === "college" ? "tab active" : "tab"} onClick={() => setActiveTab("college")}>Register College</button>
+                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Add News</button>
+                    <button className={activeTab === "manage" ? "tab active" : "tab"} onClick={() => setActiveTab("manage")}>Manage Users</button>
+                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
+                    <button className={activeTab === "settings" ? "tab active" : "tab"} onClick={() => setActiveTab("settings")}>Settings</button>
+                  </>
                 )}
 
-                <div className="admin-content">
-                  {adminTab === "overview" && (
-                    <div className="admin-card">
-                      <h3>System Overview</h3>
-                      <p>Welcome to the Admin Dashboard. Here you can manage all system operations.</p>
-                    </div>
-                  )}
-                  {adminTab === "register" && (
-                    <div className="admin-card">
-                      <h3>Register a Dean</h3>
-                      <form className="admin-form">
-                        <input type="text" placeholder="Dean Full Name" />
-                        <input type="text" placeholder="Dean ID" />
-                        <input type="password" placeholder="Password" />
-                        <select>
-                          <option value="Computing">College of Computing</option>
-                          <option value="Engineering">College of Engineering</option>
-                        </select>
-                        <button type="submit" className="btn-admin">Register Dean</button>
-                      </form>
-                    </div>
-                  )}
-                  {adminTab === "college" && (
-                    <div className="admin-card">
-                      <h3>Register a College</h3>
-                      <form className="admin-form">
-                        <input type="text" placeholder="College Name" />
-                        <input type="text" placeholder="Dean Name" />
-                        <button type="submit" className="btn-admin">Register College</button>
-                      </form>
-                    </div>
-                  )}
-                  {adminTab === "news" && (
-                    <div className="admin-card">
-                      <h3>Add News</h3>
-                      <form className="admin-form">
-                        <input type="text" placeholder="News Title" />
-                        <textarea placeholder="News Content" rows="4"></textarea>
-                        <button type="submit" className="btn-admin">Publish News</button>
-                      </form>
-                    </div>
-                  )}
-                  {adminTab === "manage" && (
-                    <div className="admin-card">
-                      <h3>Manage Users</h3>
-                      <p>List of users will appear here (Coming Soon).</p>
-                    </div>
-                  )}
-                  {adminTab === "profile" && (
-                    <div className="admin-card">
-                      <h3>Edit Profile</h3>
-                      <form className="admin-form">
-                        <input type="text" placeholder="Full Name" />
-                        <input type="password" placeholder="New Password" />
-                        <button type="submit" className="btn-admin">Update Profile</button>
-                      </form>
-                    </div>
-                  )}
-                  {adminTab === "settings" && (
-                    <div className="admin-card">
-                      <h3>System Settings</h3>
-                      <p>System configurations (Coming Soon).</p>
-                    </div>
-                  )}
-                </div>
+                {user.role === "dean" && (
+                  <>
+                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Head</button>
+                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Post News</button>
+                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
+                  </>
+                )}
+
+                {user.role === "head" && (
+                  <>
+                    <button className={activeTab === "register" ? "tab active" : "tab"} onClick={() => setActiveTab("register")}>Register Teacher</button>
+                    <button className={activeTab === "news" ? "tab active" : "tab"} onClick={() => setActiveTab("news")}>Post News</button>
+                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
+                  </>
+                )}
+
+                {user.role === "teacher" && (
+                  <>
+                    <button className={activeTab === "grades" ? "tab active" : "tab"} onClick={() => setActiveTab("grades")}>Manage Grades</button>
+                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
+                  </>
+                )}
+
+                {user.role === "student" && (
+                  <>
+                    <button className={activeTab === "grades" ? "tab active" : "tab"} onClick={() => setActiveTab("grades")}>My Grades</button>
+                    <button className={activeTab === "profile" ? "tab active" : "tab"} onClick={() => setActiveTab("profile")}>Edit Profile</button>
+                  </>
+                )}
               </div>
             )}
 
-            {user.role !== "admin" && (
-              <div className="role-dashboard">
-                <button className="dash-action-btn">My Dashboard</button>
-                <button className="dash-action-btn">View Data</button>
-              </div>
-            )}
+            <div className="admin-content">
+              {activeTab === "overview" && (
+                <div className="admin-card">
+                  <h3>Dashboard Overview</h3>
+                  <p>Welcome to your dashboard. Click the menu button above to access your tools.</p>
+                </div>
+              )}
+              {activeTab === "register" && (
+                <div className="admin-card">
+                  <h3>Register New Member</h3>
+                  <p>Registration form will appear here.</p>
+                </div>
+              )}
+              {activeTab === "news" && (
+                <div className="admin-card">
+                  <h3>Post Announcement</h3>
+                  <p>News form will appear here.</p>
+                </div>
+              )}
+              {activeTab === "grades" && (
+                <div className="admin-card">
+                  <h3>Grades Management</h3>
+                  <p>Grade management interface will appear here.</p>
+                </div>
+              )}
+              {activeTab === "profile" && (
+                <div className="admin-card">
+                  <h3>Edit Profile</h3>
+                  <p>Profile edit form will appear here.</p>
+                </div>
+              )}
+            </div>
 
           </div>
         </div>
