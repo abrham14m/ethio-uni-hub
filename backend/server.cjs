@@ -90,3 +90,44 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log("Backend deployed successfully.");
 });
+
+// Dean ?????? (Register Dean)
+app.post("/api/register-dean", async (req, res) => {
+  try {
+    const { dean_name, dean_id, password, college } = req.body;
+    
+    // 1. ?? ???? ?????
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [dean_id]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This ID is already registered." });
+    }
+
+    // 2. ??? ?? ???? (role = 'dean')
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, 'dean', ?, ?)",
+      [dean_id, dean_name, college, password]
+    );
+
+    res.json({ message: "Dean registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register dean." });
+  }
+});
+
+// ????? ???? (Login) - ???? ???? ???????
+app.post("/api/login", async (req, res) => {
+  try {
+    const { institution_id, password } = req.body;
+    const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
+    const user = rows[0];
+    
+    if (!user || user.password_hash !== password) {
+      return res.status(401).json({ error: "Invalid credentials." });
+    }
+
+    const token = jwt.sign({ id: user.user_id, role: user.role }, JWT_SECRET);
+    res.json({ token, user });
+  } catch (err) {
+    res.status(500).json({ error: "Login failed." });
+  }
+});
