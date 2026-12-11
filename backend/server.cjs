@@ -321,3 +321,78 @@ app.get("/api/student-grades", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+// 19. የባጅ (Batch) ዝርዝር
+app.get("/api/batches", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT DISTINCT batch FROM users WHERE batch IS NOT NULL");
+    res.json({ batches: rows.map(r => r.batch) });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch batches." });
+  }
+});
+
+// 20. በባጅ የተመዘገቡ ተማሪዎች
+app.get("/api/students-by-batch", async (req, res) => {
+  try {
+    const { batch } = req.query;
+    const [rows] = await pool.query(
+      "SELECT user_id, institution_id, full_name, batch, semester FROM users WHERE role = 'student' AND batch = ?",
+      [batch]
+    );
+    res.json({ students: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch students." });
+  }
+});
+
+// 21. የተማሪ ውጤት ማየት (Batch ያለው)
+app.get("/api/student-grades-by-batch", async (req, res) => {
+  try {
+    const { batch, dept_id } = req.query;
+    const [rows] = await pool.query(
+      "SELECT u.full_name, u.institution_id, u.batch, g.score, g.grade, c.course_code FROM users u LEFT JOIN grades g ON u.user_id = g.student_id LEFT JOIN courses c ON g.course_id = c.course_id WHERE u.role = 'student' AND u.batch = ? AND u.dept_id = ?",
+      [batch, dept_id]
+    );
+    res.json({ grades: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch grades." });
+  }
+});
+
+// 19. የባጅ (Batch) ዝርዝር
+app.get("/api/batches", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT DISTINCT batch FROM users WHERE batch IS NOT NULL");
+    res.json({ batches: rows.map(r => r.batch) });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch batches." });
+  }
+});
+
+// 20. በባጅ የተመዘገቡ ተማሪዎች
+app.get("/api/students-by-batch", async (req, res) => {
+  try {
+    const { batch } = req.query;
+    const [rows] = await pool.query(
+      "SELECT user_id, institution_id, full_name, batch, semester FROM users WHERE role = 'student' AND batch = ?",
+      [batch]
+    );
+    res.json({ students: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch students." });
+  }
+});
+
+// 21. የተማሪ ውጤት ማየት (Batch ያለው)
+app.get("/api/student-grades-by-batch", async (req, res) => {
+  try {
+    const { batch, dept_id } = req.query;
+    const [rows] = await pool.query(
+      "SELECT u.full_name, u.institution_id, u.batch, g.score, g.grade, c.course_code FROM users u LEFT JOIN grades g ON u.user_id = g.student_id LEFT JOIN courses c ON g.course_id = c.course_id WHERE u.role = 'student' AND u.batch = ? AND u.dept_id = ?",
+      [batch, dept_id]
+    );
+    res.json({ grades: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch grades." });
+  }
+});
