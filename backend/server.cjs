@@ -44,7 +44,7 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. Dean መመዝገቢያ
+// 3. Dean መመዝገቢያ (Register Dean) - ከ app.listen በፊት መሆን አለበት
 app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college } = req.body;
@@ -86,7 +86,25 @@ app.get("/api/news", async (req, res) => {
   }
 });
 
-// ሰርቨር ማስጀመር
+// 6. የሁሉንም ሚናዎች መመዝገቢያ (ለሙከራ)
+app.post("/api/register", async (req, res) => {
+  try {
+    const { institution_id, full_name, role, department, password } = req.body;
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "ID already exists." });
+    }
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, department, password_hash) VALUES (?, ?, ?, ?, ?)",
+      [institution_id, full_name, role, department, password]
+    );
+    res.json({ message: "User registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Registration failed." });
+  }
+});
+
+// --- ሰርቨር ማስጀመር (app.listen ሁልጊዜ መጨረሻ ላይ መሆን አለበት) ---
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log("Backend deployed successfully.");
