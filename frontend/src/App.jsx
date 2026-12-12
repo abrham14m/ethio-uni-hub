@@ -52,7 +52,16 @@ function App() {
   const [newsContent, setNewsContent] = useState("");
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [profilePassword, setProfilePassword] = useState("");
-  const [usersList, setUsersList] = useState([]);
+    // --- States for Student ---
+  const [studentGrades, setStudentGrades] = useState([]);
+  const [examVerificationInput, setExamVerificationInput] = useState("");
+  const [currentExam, setCurrentExam] = useState(null);
+  const [currentExamQuestions, setCurrentExamQuestions] = useState([]);
+  const [studentAnswers, setStudentAnswers] = useState({});
+  const [aiQuestion, setAiQuestion] = useState("");
+  const [aiChat, setAiChat] = useState([]);
+  const [studentFiles, setStudentFiles] = useState([]);
+const [usersList, setUsersList] = useState([]);
   const [gradesList, setGradesList] = useState([]);
 
   // --- States for Exam & Files ---
@@ -119,6 +128,69 @@ function App() {
     } catch (err) { console.error(err); }
   };
 
+  
+  // --- Student Handlers ---
+  const fetchStudentGrades = async (studentId) => {
+    try {
+      const data = await apiFetch(`/api/student/my-grades/${studentId}`);
+      setStudentGrades(data.grades || []);
+    } catch (err) { console.error(err); }
+  };
+
+  const fetchExamByVerification = async (verificationNumber) => {
+    try {
+      const data = await apiFetch(`/api/student/exam/${verificationNumber}`);
+      setCurrentExam(data.exam);
+      setCurrentExamQuestions(data.questions);
+    } catch (err) { alert("ፈተና አልተገኘም: " + err.message); }
+  };
+
+  const handleSubmitExam = async () => {
+    if (!currentExam) return;
+    let score = 0;
+    currentExamQuestions.forEach((q) => {
+      if (studentAnswers[q.question_id] === q.correct_answer) {
+        score += 1;
+      }
+    });
+    const finalScore = (score / currentExamQuestions.length) * 100;
+    try {
+      await apiFetch("/api/student/submit-exam", {
+        method: "POST",
+        body: JSON.stringify({
+          exam_id: currentExam.exam_id,
+          student_id: user.user_id,
+          score: finalScore
+        })
+      });
+      alert(`ፈተና ተጠናቅቋል! ውጤትህ: ${finalScore.toFixed(2)}%`);
+      setCurrentExam(null);
+      setCurrentExamQuestions([]);
+      setStudentAnswers({});
+      setActiveForm("");
+    } catch (err) { alert("ፈተና ማስገባት አልተቻለም: " + err.message); }
+  };
+
+  const handleAskAI = async (e) => {
+    e.preventDefault();
+    if (!aiQuestion.trim()) return;
+    setAiChat([...aiChat, { role: "user", text: aiQuestion }]);
+    try {
+      const data = await apiFetch("/api/student/ask-ai", {
+        method: "POST",
+        body: JSON.stringify({ question: aiQuestion })
+      });
+      setAiChat((prev) => [...prev, { role: "ai", text: data.reply }]);
+      setAiQuestion("");
+    } catch (err) { alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message); }
+  };
+
+  const fetchStudentFiles = async (batch, courseCode) => {
+    try {
+      const data = await apiFetch(\/api/student/files?batch=\&course_code=\\);
+      setStudentFiles(data.files || []);
+    } catch (err) { console.error(err); }
+  };
   const fetchUsers = async () => {
     try {
       const data = await apiFetch("/api/users");
@@ -779,3 +851,9 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+

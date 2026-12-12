@@ -622,3 +622,88 @@ app.get("/api/exam-results/:examId", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// 🎓 የተማሪ ሚና Routes
+// ==========================================
+
+// 1. የተማሪ ውጤት ማምጣት
+app.get("/api/student/my-grades/:studentId", async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const [rows] = await pool.query(
+      "SELECT g.*, c.course_name FROM grades g LEFT JOIN courses c ON g.course_code = c.course_code WHERE g.student_id = ?",
+      [studentId]
+    );
+    res.json({ grades: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch grades." });
+  }
+});
+
+// 2. ፈተና በ Verification Number ማምጣት
+app.get("/api/student/exam/:verificationNumber", async (req, res) => {
+  try {
+    const { verificationNumber } = req.params;
+    const [exams] = await pool.query(
+      "SELECT * FROM exams WHERE verification_number = ?",
+      [verificationNumber]
+    );
+    if (exams.length === 0) {
+      return res.status(404).json({ error: "Exam not found." });
+    }
+    const exam = exams[0];
+    const [questions] = await pool.query(
+      "SELECT * FROM questions WHERE exam_id = ?",
+      [exam.exam_id]
+    );
+    res.json({ exam, questions });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch exam." });
+  }
+});
+
+// 3. የፈተና ውጤት ማስገባት
+app.post("/api/student/submit-exam", async (req, res) => {
+  try {
+    const { exam_id, student_id, score } = req.body;
+    await pool.query(
+      "INSERT INTO exam_results (exam_id, student_id, score) VALUES (?, ?, ?)",
+      [exam_id, student_id, score]
+    );
+    res.json({ message: "Exam submitted successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to submit exam." });
+  }
+});
+
+// 4. የተማሪ ፋይሎችን ማምጣት (በ batch እና course)
+app.get("/api/student/files", async (req, res) => {
+  try {
+    const { batch, course_code } = req.query;
+    let query = "SELECT * FROM files WHERE 1=1";
+    let params = [];
+    if (batch) { query += " AND batch = ?"; params.push(batch); }
+    if (course_code) { query += " AND course_code = ?"; params.push(course_code); }
+    const [rows] = await pool.query(query, params);
+    res.json({ files: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch files." });
+  }
+});
+
+// 5. የ AI ረዳት (Chat)
+app.post("/api/student/ask-ai", async (req, res) => {
+  try {
+    const { question } = req.body;
+    // ለሙከራ - ቀላል መልስ
+    res.json({ reply: "ይህ የ AI ረዳት ምላሽ ነው። ጥያቄህ: " + question });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get AI response." });
+  }
+});
+
