@@ -786,3 +786,47 @@ app.post("/api/upload-file", upload.single('file'), async (req, res) => {
 
 
 
+
+// ==========================================
+// 📝 የፈተና እና የውጤት አስተዳደር
+// ==========================================
+
+// 1. አዲስ ፈተና መፍጠር (ጥያቄዎችን ጨምሮ)
+app.post("/api/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_number, duration_minutes, batch, semester, questions, created_by } = req.body;
+    
+    const [examResult] = await pool.query(
+      "INSERT INTO exams (course_code, verification_number, duration_minutes, batch, semester, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [course_code, verification_number, duration_minutes, batch, semester, created_by]
+    );
+    const examId = examResult.insertId;
+
+    for (const q of questions) {
+      await pool.query(
+        "INSERT INTO questions (exam_id, question_text, question_type, option_a, option_b, option_c, option_d, correct_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [examId, q.question_text, q.question_type, q.option_a || null, q.option_b || null, q.option_c || null, q.option_d || null, q.correct_answer]
+      );
+    }
+
+    res.json({ message: "Exam created successfully!", exam_id: examId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create exam." });
+  }
+});
+
+// 2. የተፈተኑ ተማሪዎች ውጤት ማምጣት
+app.get("/api/exam-results/:examId", async (req, res) => {
+  try {
+    const { examId } = req.params;
+    const [rows] = await pool.query(
+      "SELECT er.*, u.full_name, u.institution_id FROM exam_results er JOIN users u ON er.student_id = u.user_id WHERE er.exam_id = ?",
+      [examId]
+    );
+    res.json({ results: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch results." });
+  }
+});
+
