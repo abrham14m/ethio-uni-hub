@@ -418,32 +418,41 @@ app.get("/api/teachers-list", async (req, res) => {
 
 
 // Course ለ Teacher መመደብ (Batch እና Semester ያለው)
+
+
+
+// ==========================================
+// Course ለ Teacher መመደብ (Batch እና Semester ያለው)
+// ==========================================
 app.post("/api/assign-course", async (req, res) => {
   try {
     const { teacher_id, course_code, dept_id, batch, semester } = req.body;
     
-    if (!batch) {
-      return res.status(400).json({ error: "Batch is required." });
+    console.log("Received assign-course data:", req.body); // መረጃውን ለማየት
+
+    if (!batch || !semester) {
+      return res.status(400).json({ error: "Batch and Semester are required." });
     }
 
-    // መረጃው ቀድሞ መኖሩን አረጋግጥ
+    // ኮርሱ ቀድሞ መመደቡን አረጋግጥ
     const [existing] = await pool.query(
       "SELECT * FROM teacher_assignments WHERE course_code = ? AND batch = ? AND semester = ?",
-      [course_code, batch, semester || '1'] // Semester ከሌለ 1 ተጠቀም
+      [course_code, batch, semester]
     );
     
     if (existing.length > 0) {
       return res.status(400).json({ error: "This course is already assigned for this batch and semester." });
     }
 
+    // አዲስ መደብ አስገባ
     await pool.query(
       "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch, semester) VALUES (?, ?, ?, ?, ?)",
-      [teacher_id, course_code, dept_id, batch, semester || '1']
+      [teacher_id, course_code, dept_id, batch, semester]
     );
 
     res.json({ message: "Course assigned successfully!" });
   } catch (err) {
-    console.error("Assign Course Error:", err);
+    console.error("Assign Course Error:", err); // ስህተቱን በ Log ላይ ለማየት
     res.status(500).json({ error: "Failed to assign course." });
   }
 });
