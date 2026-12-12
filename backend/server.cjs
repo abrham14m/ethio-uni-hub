@@ -1,5 +1,7 @@
 ﻿require("dotenv").config();
 const express = require("express");
+const multer = require("multer");
+const upload = multer({ dest: "uploads/" });
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const mysql = require("mysql2/promise");
