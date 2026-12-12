@@ -697,13 +697,29 @@ app.get("/api/student/files", async (req, res) => {
 });
 
 // 5. የ AI ረዳት (Chat)
+
+
+
+// AI Chat endpoint for students (Gemini API)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
-    // ለሙከራ - ቀላል መልስ
-    res.json({ reply: "ይህ የ AI ረዳት ምላሽ ነው። ጥያቄህ: " + question });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
+    }
+    const prompt = "You are the AI assistant for Injibara University (INU). Answer the student's question accurately. Question: " + question;
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+    });
+    const data = await response.json();
+    const reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "ምንም መልስ አልተገኘም።";
+    res.json({ reply });
   } catch (err) {
-    res.status(500).json({ error: "Failed to get AI response." });
+    console.error(err);
+    res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
   }
 });
 
