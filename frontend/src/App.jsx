@@ -63,6 +63,16 @@ function App() {
     // አዲስ stateዎች (ለ Dropdown)
   const [teachersList, setTeachersList] = useState([]);
   const [coursesList, setCoursesList] = useState([]);
+    // አዲስ Stateዎች (Exam & Grades)
+  const [examCourseCode, setExamCourseCode] = useState("");
+  const [examVerification, setExamVerification] = useState("");
+  const [examDuration, setExamDuration] = useState("");
+  const [examBatch, setExamBatch] = useState("");
+  const [examQuestions, setExamQuestions] = useState([]);
+  const [currentQuestion, setCurrentQuestion] = useState({ text: "", type: "true_false", option_a: "", option_b: "", option_c: "", option_d: "", correct: "" });
+  const [examsList, setExamsList] = useState([]);
+  const [gradesInput, setGradesInput] = useState({});
+  const [filesList, setFilesList] = useState([]);
   const [usersList, setUsersList] = useState([]);
 
   useEffect(() => {
@@ -297,7 +307,64 @@ function App() {
       console.error("Failed to fetch courses:", err);
     }
   };
-    const fetchUsers = async () => {
+    
+  const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
+    try {
+      await apiFetch("/api/save-grades", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: studentId,
+          course_code: courseCode,
+          mid_score: mid,
+          assignment_score: assign,
+          final_score: final,
+          semester: semester
+        })
+      });
+      alert("ውጤት በተሳካ ሁኔታ ተቀምጧል!");
+    } catch (err) {
+      alert("ውጤት ማስቀመጥ አልተቻለም: " + err.message);
+    }
+  };
+  
+  const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
+    try {
+      await apiFetch("/api/save-grades", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: studentId,
+          course_code: courseCode,
+          mid_score: mid,
+          assignment_score: assign,
+          final_score: final,
+          semester: semester
+        })
+      });
+      alert("ውጤት በተሳካ ሁኔታ ተቀምጧል!");
+    } catch (err) {
+      alert("ውጤት ማስቀመጥ አልተቻለም: " + err.message);
+    }
+  };
+  
+  const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
+    try {
+      await apiFetch("/api/save-grades", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: studentId,
+          course_code: courseCode,
+          mid_score: mid,
+          assignment_score: assign,
+          final_score: final,
+          semester: semester
+        })
+      });
+      alert("ውጤት በተሳካ ሁኔታ ተቀምጧል!");
+    } catch (err) {
+      alert("ውጤት ማስቀመጥ አልተቻለም: " + err.message);
+    }
+  };
+  const fetchUsers = async () => {
     try {
       const data = await apiFetch("/api/users");
       setUsersList(data.users || []);
@@ -541,7 +608,7 @@ function App() {
                   {user.role === "teacher" && (
                     <>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("teacherStudents"); fetchTeacherStudents(user.institution_id); }}>My Students</button>
-                      <button className="dash-action-btn" onClick={() => alert("Manage Grades")}>Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("manageGrades"); fetchTeacherStudents(user.institution_id); }}>Manage Grades</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
@@ -899,6 +966,19 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

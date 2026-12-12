@@ -505,3 +505,131 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// 📝 የፈተና እና የፋይል አስተዳደር Routes
+// ==========================================
+
+// 1. አዲስ ፈተና መፍጠር (ጥያቄዎችን ጨምሮ)
+app.post("/api/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_number, duration_minutes, batch, questions, created_by } = req.body;
+    
+    // ፈተና ፍጠር
+    const [examResult] = await pool.query(
+      "INSERT INTO exams (course_code, verification_number, duration_minutes, batch, created_by) VALUES (?, ?, ?, ?, ?)",
+      [course_code, verification_number, duration_minutes, batch, created_by]
+    );
+    const examId = examResult.insertId;
+
+    // ጥያቄዎችን ጨምር
+    for (const q of questions) {
+      await pool.query(
+        "INSERT INTO questions (exam_id, question_text, question_type, option_a, option_b, option_c, option_d, correct_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [examId, q.question_text, q.question_type, q.option_a || null, q.option_b || null, q.option_c || null, q.option_d || null, q.correct_answer]
+      );
+    }
+
+    res.json({ message: "Exam created successfully!", exam_id: examId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create exam." });
+  }
+});
+
+// 2. የፈተና ዝርዝር ማምጣት (ለተማሪ)
+app.get("/api/exams", async (req, res) => {
+  try {
+    const { batch } = req.query;
+    const [rows] = await pool.query("SELECT * FROM exams WHERE batch = ?", [batch]);
+    res.json({ exams: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch exams." });
+  }
+});
+
+// 3. የፈተና ጥያቄዎችን ማምጣት
+app.get("/api/exam-questions/:examId", async (req, res) => {
+  try {
+    const { examId } = req.params;
+    const [rows] = await pool.query("SELECT * FROM questions WHERE exam_id = ?", [examId]);
+    res.json({ questions: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch questions." });
+  }
+});
+
+// 4. የውጤት ማስገቢያ (Teacher)
+app.post("/api/save-grades", async (req, res) => {
+  try {
+    const { student_id, course_code, mid_score, assignment_score, final_score, semester } = req.body;
+    
+    // ውጤት ካለ አዘምን፣ ከሌለ ጨምር
+    const [existing] = await pool.query(
+      "SELECT * FROM grades WHERE student_id = ? AND course_code = ? AND semester = ?",
+      [student_id, course_code, semester]
+    );
+
+    if (existing.length > 0) {
+      await pool.query(
+        "UPDATE grades SET mid_score = ?, assignment_score = ?, final_score = ? WHERE grade_id = ?",
+        [mid_score, assignment_score, final_score, existing[0].grade_id]
+      );
+    } else {
+      await pool.query(
+        "INSERT INTO grades (student_id, course_code, mid_score, assignment_score, final_score, semester) VALUES (?, ?, ?, ?, ?, ?)",
+        [student_id, course_code, mid_score, assignment_score, final_score, semester]
+      );
+    }
+
+    res.json({ message: "Grades saved successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save grades." });
+  }
+});
+
+// 5. የተማሪ ውጤት ማምጣት
+app.get("/api/student-grades-list/:institutionId", async (req, res) => {
+  try {
+    const { institutionId } = req.params;
+    const [rows] = await pool.query(
+      "SELECT g.*, u.full_name, u.institution_id FROM grades g JOIN users u ON g.student_id = u.user_id WHERE u.institution_id = ?",
+      [institutionId]
+    );
+    res.json({ grades: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch grades." });
+  }
+});
+
+// 6. ፋይል መጫን (Upload) - ለመጀመሪያ ጊዜ በጽሑፍ ብቻ (Base64 ወይም URL)
+app.post("/api/upload-file", async (req, res) => {
+  try {
+    const { file_name, file_path, file_type, course_code, batch, uploaded_by } = req.body;
+    await pool.query(
+      "INSERT INTO files (file_name, file_path, file_type, course_code, batch, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [file_name, file_path, file_type, course_code, batch, uploaded_by]
+    );
+    res.json({ message: "File uploaded successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to upload file." });
+  }
+});
+
+// 7. የፋይል ዝርዝር ማምጣት
+app.get("/api/files", async (req, res) => {
+  try {
+    const { batch, course_code } = req.query;
+    let query = "SELECT * FROM files WHERE 1=1";
+    let params = [];
+    if (batch) { query += " AND batch = ?"; params.push(batch); }
+    if (course_code) { query += " AND course_code = ?"; params.push(course_code); }
+    
+    const [rows] = await pool.query(query, params);
+    res.json({ files: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch files." });
+  }
+});
+
