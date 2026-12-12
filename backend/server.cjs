@@ -420,3 +420,37 @@ app.post("/api/register-admin", async (req, res) => {
     res.status(500).json({ error: "Failed to register admin." });
   }
 });
+
+// መምህራን ዝርዝር (ለ Dropdown)
+app.get("/api/teachers-list", async (req, res) => {
+  try {
+    const { dept_id } = req.query;
+    let query = "SELECT user_id, institution_id, full_name FROM users WHERE role = 'teacher'";
+    let params = [];
+    if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(dept_id);
+    }
+    const [rows] = await pool.query(query, params);
+    res.json({ teachers: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch teachers." });
+  }
+});
+
+// መምህራን ዝርዝር (ለ Dropdown)
+app.get("/api/teachers-list", async (req, res) => {
+  try {
+    const { dept_id } = req.query;
+    let query = "SELECT user_id, institution_id, full_name FROM users WHERE role = 'teacher'";
+    let params = [];
+    if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(dept_id);
+    }
+    const [rows] = await pool.query(query, params);
+    res.json({ teachers: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch teachers." });
+  }
+});

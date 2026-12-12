@@ -59,6 +59,12 @@ function App() {
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [profilePassword, setProfilePassword] = useState("");
 
+    // አዲስ stateዎች (ለ Dropdown)
+  const [teachersList, setTeachersList] = useState([]);
+  const [coursesList, setCoursesList] = useState([]);
+    // አዲስ stateዎች (ለ Dropdown)
+  const [teachersList, setTeachersList] = useState([]);
+  const [coursesList, setCoursesList] = useState([]);
   const [usersList, setUsersList] = useState([]);
 
   useEffect(() => {
@@ -276,7 +282,24 @@ function App() {
     } catch (err) { alert("መረጃ ማስተካከል አልተቻለም፡ " + err.message); }
   };
 
-  const fetchUsers = async () => {
+  const fetchTeachers = async (deptId) => {
+    try {
+      const data = await apiFetch(`/api/teachers-list?dept_id=${deptId}`);
+      setTeachersList(data.teachers || []);
+    } catch (err) {
+      console.error("Failed to fetch teachers:", err);
+    }
+  };
+
+  const fetchCourses = async (deptId) => {
+    try {
+      const data = await apiFetch(`/api/courses-list?dept_id=${deptId}`);
+      setCoursesList(data.courses || []);
+    } catch (err) {
+      console.error("Failed to fetch courses:", err);
+    }
+  };
+    const fetchUsers = async () => {
     try {
       const data = await apiFetch("/api/users");
       setUsersList(data.users || []);
@@ -510,7 +533,7 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerTeacher")}>Register Teacher</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerStudent")}>Register Student</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerCourse")}>Register Course</button>
-                      <button className="dash-action-btn" onClick={() => setActiveForm("assignCourse")}>Assign Course</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("assignCourse"); fetchTeachers(user.dept_id); fetchCourses(user.dept_id); }}>Assign Course</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewGrades"); fetchGrades(); }}>View Grades</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("manageTeachers"); fetchUsers(); }}>Manage Teachers</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
@@ -654,18 +677,55 @@ function App() {
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Assign Course to Teacher</h3>
                 <form onSubmit={handleAssignCourse} className="admin-form">
-                  <input type="text" placeholder="Teacher ID" value={assignTeacherId} onChange={(e) => setAssignTeacherId(e.target.value)} required />
-                  <input type="text" placeholder="Course Code" value={assignCourseCode} onChange={(e) => setAssignCourseCode(e.target.value)} required />
-                  <select value={assignBatch} onChange={(e) => setAssignBatch(e.target.value)} required>
-                    <option value="">Select Batch</option>
-                    <option value="Batch 1">Batch 1</option>
-                    <option value="Batch 2">Batch 2</option>
-                    <option value="Batch 3">Batch 3</option>
-                    <option value="Batch 4">Batch 4</option>
-                    <option value="Batch 5">Batch 5</option>
-                    <option value="Batch 6">Batch 6</option>
-                    <option value="Batch 7">Batch 7</option>
+                  {/* Teacher Dropdown */}
+                  <select 
+                    value={assignTeacherId} 
+                    onChange={(e) => setAssignTeacherId(e.target.value)} 
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+                  >
+                    <option value="">-- Select Teacher --</option>
+                    {teachersList.map((t) => (
+                      <option key={t.user_id} value={t.institution_id}>
+                        {t.full_name} ({t.institution_id})
+                      </option>
+                    ))}
                   </select>
+
+                  {/* Course Dropdown */}
+                  <select 
+                    value={assignCourseCode} 
+                    onChange={(e) => setAssignCourseCode(e.target.value)} 
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+                  >
+                    <option value="">-- Select Course --</option>
+                    {coursesList.map((c) => (
+                      <option key={c.course_id} value={c.course_code}>
+                        {c.course_code} - {c.course_name}
+                      </option>
+                    ))}
+                  </select>
+
+                  {/* Batch Dropdown */}
+                  <select 
+                    value={assignBatch} 
+                    onChange={(e) => setAssignBatch(e.target.value)} 
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+                  >
+                    <option value="">-- Select Batch --</option>
+                    <option value="2015">2015</option>
+                    <option value="2016">2016</option>
+                    <option value="2017">2017</option>
+                    <option value="2018">2018</option>
+                    <option value="2019">2019</option>
+                    <option value="2020">2020</option>
+                    <option value="2021">2021</option>
+                    <option value="2022">2022</option>
+                    <option value="2023">2023</option>
+                  </select>
+
                   <button type="submit" className="btn-admin">Assign Course</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -821,3 +881,11 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+
+
+
