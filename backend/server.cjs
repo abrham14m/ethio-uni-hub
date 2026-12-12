@@ -726,6 +726,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint for students (Gemini API with retry logic)
+
+
+
+// AI Chat endpoint for students (Gemini API with INU Context)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -734,26 +738,43 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    const prompt = "You are the AI assistant for Injibara University (INU). Answer the student's question accurately. Question: " + question;
+    // ስለ INU ዝርዝር መረጃ (Context)
+    const inuContext = \
+      You are the official AI assistant for Injibara University (INU). 
+      Answer questions accurately based on the following information:
+      - Official Name: Injibara University (INU)
+      - Location: Injibara town, Awi Zone, Amhara Region, Ethiopia.
+      - Establishment: Established in 2015 (EC).
+      - Current President: Dr. Gardachew Worku (PhD).
+      - Student Union President (2019 EC): Werku Endashaw.
+      - Official Website: https://www.inu.edu.et/
+      - Official Facebook: https://www.facebook.com/Injiuni/
+      - Official Telegram: https://t.me/injiuniversity
+      
+      If the user asks about news, events, or specific student union information not listed here, politely direct them to check the official website or Telegram channel.
+      If you don't know the answer, say "I don't have that specific information. Please check the official INU website or Telegram channel."
+      
+      Question: \
+    \;
+
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
     
-    // የድግግሞሽ (Retry) ስርዓት - 503 ስህተት ሲፈጠር በደረጃ በደረጃ ይጠብቃል
+    // የድግግሞሽ (Retry) ስርዓት
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: inuContext }] }] })
         });
         
         const data = await response.json();
         console.log("Gemini Response:", JSON.stringify(data));
         
         if (data.error && data.error.code === 503) {
-          // 503 ስህተት ከሆነ በደረጃ በደረጃ ጠብቀን እንደገና እንሞክር
           lastError = "AI አገልግሎት ላይ ጫና አለ። እባክህ ትንሽ ቆይተህ እንደገና ሞክር።";
-          const waitTime = Math.pow(2, attempt) * 1000; // 1s, 2s, 4s
+          const waitTime = Math.pow(2, attempt) * 1000;
           await new Promise(resolve => setTimeout(resolve, waitTime));
           continue;
         }
@@ -766,7 +787,6 @@ app.post("/api/student/ask-ai", async (req, res) => {
       }
     }
     
-    // ሁሉም ሙከራዎች ካልተሳኩ
     res.json({ reply: lastError || "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
     
   } catch (err) {
