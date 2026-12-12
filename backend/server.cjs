@@ -679,3 +679,101 @@ app.post("/api/create-exam", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// 📝 የፈተና እና የፋይል አስተዳደር Routes
+// ==========================================
+
+// 1. አዲስ ፈተና መፍጠር (ጥያቄዎችን ጨምሮ)
+app.post("/api/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_number, duration_minutes, batch, questions, created_by } = req.body;
+    
+    const [examResult] = await pool.query(
+      "INSERT INTO exams (course_code, verification_number, duration_minutes, batch, created_by) VALUES (?, ?, ?, ?, ?)",
+      [course_code, verification_number, duration_minutes, batch, created_by]
+    );
+    const examId = examResult.insertId;
+
+    for (const q of questions) {
+      await pool.query(
+        "INSERT INTO questions (exam_id, question_text, question_type, option_a, option_b, option_c, option_d, correct_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [examId, q.question_text, q.question_type, q.option_a || null, q.option_b || null, q.option_c || null, q.option_d || null, q.correct_answer]
+      );
+    }
+
+    res.json({ message: "Exam created successfully!", exam_id: examId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create exam." });
+  }
+});
+
+// 2. የተፈተኑ ተማሪዎች ውጤት ማምጣት
+app.get("/api/exam-results/:examId", async (req, res) => {
+  try {
+    const { examId } = req.params;
+    const [rows] = await pool.query(
+      "SELECT er.*, u.full_name, u.institution_id FROM exam_results er JOIN users u ON er.student_id = u.user_id WHERE er.exam_id = ?",
+      [examId]
+    );
+    res.json({ results: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch results." });
+  }
+});
+
+// 3. የውጤት ማስገቢያ (Teacher)
+app.post("/api/save-grades", async (req, res) => {
+  try {
+    const { student_id, course_code, mid_score, assignment_score, final_score, semester } = req.body;
+    
+    const [existing] = await pool.query(
+      "SELECT * FROM grades WHERE student_id = ? AND course_code = ? AND semester = ?",
+      [student_id, course_code, semester]
+    );
+
+    if (existing.length > 0) {
+      await pool.query(
+        "UPDATE grades SET mid_score = ?, assignment_score = ?, final_score = ? WHERE grade_id = ?",
+        [mid_score, assignment_score, final_score, existing[0].grade_id]
+      );
+    } else {
+      await pool.query(
+        "INSERT INTO grades (student_id, course_code, mid_score, assignment_score, final_score, semester) VALUES (?, ?, ?, ?, ?, ?)",
+        [student_id, course_code, mid_score, assignment_score, final_score, semester]
+      );
+    }
+
+    res.json({ message: "Grades saved successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save grades." });
+  }
+});
+
+// 4. ፋይል መጫን (Upload)
+const multer = require('multer');
+const upload = multer({ dest: 'uploads/' });
+
+app.post("/api/upload-file", upload.single('file'), async (req, res) => {
+  try {
+    const { course_code, batch, uploaded_by } = req.body;
+    const file = req.file;
+
+    if (!file) {
+      return res.status(400).json({ error: "No file uploaded." });
+    }
+
+    await pool.query(
+      "INSERT INTO files (file_name, file_path, file_type, course_code, batch, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [file.originalname, file.path, file.mimetype, course_code, batch, uploaded_by]
+    );
+
+    res.json({ message: "File uploaded successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to upload file." });
+  }
+});
+
