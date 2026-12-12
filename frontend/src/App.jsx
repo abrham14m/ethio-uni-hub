@@ -326,17 +326,6 @@ function App() {
       alert("ውጤት ማስቀመጥ አልተቻለም: " + err.message);
     }
   };
-    const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
-    try {
-      await apiFetch("/api/save-grades", {
-        method: "POST",
-        body: JSON.stringify({ student_id: studentId, course_code: courseCode, mid_score: mid, assignment_score: assign, final_score: final, semester: semester })
-      });
-      alert("ውጤት በተሳካ ሁኔታ ተቀምጧል!");
-    } catch (err) {
-      alert("ውጤት ማስቀመጥ አልተቻለም: " + err.message);
-    }
-  };
   const fetchUsers = async () => {
     try {
       const data = await apiFetch("/api/users");
