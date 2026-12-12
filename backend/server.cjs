@@ -452,20 +452,28 @@ app.post("/api/assign-course", async (req, res) => {
 // ==========================================
 // የመግቢያ አድራሻ (Login)
 // ==========================================
+
+
+
+// ==========================================
+// የመግቢያ አድራሻ (Login) - ለሁሉም ሚናዎች
+// ==========================================
 app.post("/api/login", async (req, res) => {
   try {
     const { institution_id, password } = req.body;
-    console.log("Login attempt:", institution_id); // ለማየት
+    console.log("Login attempt for:", institution_id);
 
     const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
     const user = rows[0];
     
     if (!user) {
+      console.log("User not found:", institution_id);
       return res.status(401).json({ error: "User not found." });
     }
 
-    // የይለፍ ቃል ማወዳደር
+    // የይለፍ ቃል ማወዳደር (Plain text - ኮዱ እንዳለው)
     if (user.password_hash !== password) {
+      console.log("Password mismatch for:", institution_id);
       return res.status(401).json({ error: "Invalid credentials." });
     }
 
@@ -475,8 +483,22 @@ app.post("/api/login", async (req, res) => {
       JWT_SECRET
     );
     
-    console.log("Login successful for:", user.full_name);
-    res.json({ token, user });
+    console.log("Login successful:", user.full_name, "Role:", user.role);
+    
+    // ለፊት ገጹ የሚላክ መረጃ
+    res.json({ 
+      token, 
+      user: {
+        user_id: user.user_id,
+        institution_id: user.institution_id,
+        full_name: user.full_name,
+        role: user.role,
+        college_id: user.college_id,
+        dept_id: user.dept_id,
+        batch: user.batch,
+        semester: user.semester
+      } 
+    });
   } catch (err) {
     console.error("Login Error:", err);
     res.status(500).json({ error: "Login failed." });
