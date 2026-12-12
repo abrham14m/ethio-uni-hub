@@ -417,7 +417,7 @@ function App() {
         <div className="login-container-dark">
           <div className="login-card-dark">
             <div className="login-glow-circle">
-              <img src="/injibara-logo.png.jpg" alt="INU Logo" onError={(e) => e.target.style.display = 'none'} />
+              <img src="/injibara-logo.png.jpg" alt="INU Logo" onError={(e) => e.target.style.display = 'none'} style={{ mixBlendMode: 'screen' }} />
               <h3 className="welcome-text">WELCOME</h3>
               <p className="sub-welcome-text">እንጅባራ ዩኒቨርሲቲ</p>
             </div>

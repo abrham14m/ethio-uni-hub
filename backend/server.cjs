@@ -399,3 +399,24 @@ app.post("/api/assign-course", async (req, res) => {
     res.status(500).json({ error: "Failed to assign course." });
   }
 });
+
+// Admin መመዝገቢያ (ለመጀመሪያ ጊዜ ብቻ)
+app.post("/api/register-admin", async (req, res) => {
+  try {
+    const { admin_name, admin_id, password } = req.body;
+    
+    const [existing] = await pool.query("SELECT * FROM users WHERE role = 'admin'");
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "Admin already exists." });
+    }
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, password_hash) VALUES (?, ?, 'admin', ?)",
+      [admin_id, admin_name, password]
+    );
+
+    res.json({ message: "Admin registered successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to register admin." });
+  }
+});
