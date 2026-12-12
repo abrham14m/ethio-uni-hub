@@ -542,6 +542,8 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerCollege")}>Register College</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Add News</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("manageUsers"); fetchUsers(); }}>Manage Users</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("uploadFiles")}>Upload Files</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("onlineExam")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("settings")}>Settings</button>
                     </>
@@ -571,6 +573,8 @@ function App() {
                     <>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("teacherStudents"); fetchTeacherStudents(user.institution_id); }}>My Students</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("manageGrades"); fetchTeacherStudents(user.institution_id); }}>Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("uploadFiles")}>Upload Files</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("onlineExam")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
@@ -928,6 +932,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
