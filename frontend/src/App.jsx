@@ -185,9 +185,10 @@ const [usersList, setUsersList] = useState([]);
     } catch (err) { alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message); }
   };
 
-  const fetchStudentFiles = async (batch, courseCode) => {
+    const fetchStudentFiles = async (batch, courseCode) => {
     try {
-      const data = await apiFetch(\/api/student/files?batch=\&course_code=\\);
+      const url = "/api/student/files?batch=" + batch + "&course_code=" + courseCode;
+      const data = await apiFetch(url);
       setStudentFiles(data.files || []);
     } catch (err) { console.error(err); }
   };
@@ -851,6 +852,9 @@ const [usersList, setUsersList] = useState([]);
 }
 
 export default App;
+
+
+
 
 
 
