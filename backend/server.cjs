@@ -701,6 +701,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint for students (Gemini API)
+
+
+
+// AI Chat endpoint for students (Gemini API)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
