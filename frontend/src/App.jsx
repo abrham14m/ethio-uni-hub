@@ -49,6 +49,7 @@ function App() {
   const [assignTeacherId, setAssignTeacherId] = useState("");
   const [assignCourseCode, setAssignCourseCode] = useState("");
   const [assignBatch, setAssignBatch] = useState("");
+  const [assignSemester, setAssignSemester] = useState("");
 
   const [gradesList, setGradesList] = useState([]);
   const [teacherStudents, setTeacherStudents] = useState([]);
@@ -237,10 +238,10 @@ function App() {
     try {
       await apiFetch("/api/assign-course", {
         method: "POST",
-        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id, batch: assignBatch }),
+        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id, batch: assignBatch, semester: assignSemester }),
       });
       alert("ኮርስ ለመምህር በተሳካ ሁኔታ ተመድቧል!");
-      setAssignTeacherId(""); setAssignCourseCode(""); setAssignBatch(""); setActiveForm("");
+      setAssignTeacherId(""); setAssignCourseCode(""); setAssignBatch(""); setAssignSemester(""); setActiveForm("");
     } catch (err) { alert("ኮርስ መመደብ አልተቻለም፡ " + err.message); }
   };
 
@@ -878,6 +879,11 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
 
 
 
