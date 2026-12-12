@@ -720,5 +720,91 @@ function App() {
     </div>
   );
 }
+{/* Online Exam Form */}
+{activeForm === "onlineExam" && (
+  <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+    <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
+    <form onSubmit={handleCreateExam} className="admin-form">
+      
+      {/* Course Dropdown */}
+      <select name="course" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+        <option value="">-- Select Course --</option>
+        <option value="comp01">comp01 - C++</option>
+      </select>
+
+      {/* Verification Number */}
+      <input type="text" name="verification" placeholder="Verification Number" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+
+      {/* Duration */}
+      <input type="number" name="duration" placeholder="Duration (Minutes)" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+
+      {/* Batch Dropdown */}
+      <select name="batch" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+        <option value="">-- Select Batch --</option>
+        <option value="Batch 1">Batch 1</option>
+        <option value="Batch 2">Batch 2</option>
+      </select>
+
+      {/* Semester Dropdown */}
+      <select name="semester" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+        <option value="">-- Select Semester --</option>
+        <option value="1">1ኛ ሰሚስተር</option>
+        <option value="2">2ኛ ሰሚስተር</option>
+      </select>
+
+      {/* ጥያቄዎችን መጨመሪያ */}
+      <div style={{ marginTop: '20px', padding: '15px', border: '1px solid #1e3a5f', borderRadius: '8px' }}>
+        <h4 style={{ color: '#38bdf8' }}>Add Question</h4>
+        <select 
+          value={currentQuestion.type} 
+          onChange={(e) => setCurrentQuestion({ ...currentQuestion, type: e.target.value })}
+          style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+        >
+          <option value="true_false">True / False</option>
+          <option value="choice">Multiple Choice</option>
+          <option value="blank">Fill in the Blank</option>
+        </select>
+        <input 
+          type="text" 
+          placeholder="Question Text" 
+          value={currentQuestion.text} 
+          onChange={(e) => setCurrentQuestion({ ...currentQuestion, text: e.target.value })}
+          style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+        />
+        {currentQuestion.type === 'choice' && (
+          <>
+            <input type="text" placeholder="Option A" value={currentQuestion.option_a} onChange={(e) => setCurrentQuestion({ ...currentQuestion, option_a: e.target.value })} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+            <input type="text" placeholder="Option B" value={currentQuestion.option_b} onChange={(e) => setCurrentQuestion({ ...currentQuestion, option_b: e.target.value })} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+            <input type="text" placeholder="Option C" value={currentQuestion.option_c} onChange={(e) => setCurrentQuestion({ ...currentQuestion, option_c: e.target.value })} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+            <input type="text" placeholder="Option D" value={currentQuestion.option_d} onChange={(e) => setCurrentQuestion({ ...currentQuestion, option_d: e.target.value })} style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+          </>
+        )}
+        <input 
+          type="text" 
+          placeholder="Correct Answer" 
+          value={currentQuestion.correct} 
+          onChange={(e) => setCurrentQuestion({ ...currentQuestion, correct: e.target.value })}
+          style={{ width: '100%', padding: '10px', marginBottom: '10px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+        />
+        <button type="button" className="btn-admin" onClick={handleAddQuestion}>Add Question</button>
+      </div>
+
+      {/* የተጨመሩ ጥያቄዎች ዝርዝር */}
+      {examQuestions.length > 0 && (
+        <div style={{ marginTop: '20px' }}>
+          <h4 style={{ color: '#38bdf8' }}>Questions ({examQuestions.length})</h4>
+          {examQuestions.map((q, i) => (
+            <div key={i} style={{ padding: '10px', marginBottom: '10px', background: 'rgba(11, 31, 58, 0.8)', borderRadius: '5px' }}>
+              <p>{i + 1}. {q.question_text} ({q.question_type})</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <button type="submit" className="btn-admin">Create Exam</button>
+      <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+    </form>
+  </div>
+)}
 
 export default App;
