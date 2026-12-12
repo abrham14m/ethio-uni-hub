@@ -730,6 +730,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint for students (Gemini API with INU Context)
+
+
+
+// AI Chat endpoint for students (Gemini API with INU Context)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -738,28 +742,22 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // ስለ INU ዝርዝር መረጃ (Context)
-    const inuContext = \
-      You are the official AI assistant for Injibara University (INU). 
-      Answer questions accurately based on the following information:
-      - Official Name: Injibara University (INU)
-      - Location: Injibara town, Awi Zone, Amhara Region, Ethiopia.
-      - Establishment: Established in 2015 (EC).
-      - Current President: Dr. Gardachew Worku (PhD).
-      - Student Union President (2019 EC): Werku Endashaw.
-      - Official Website: https://www.inu.edu.et/
-      - Official Facebook: https://www.facebook.com/Injiuni/
-      - Official Telegram: https://t.me/injiuniversity
-      
-      If the user asks about news, events, or specific student union information not listed here, politely direct them to check the official website or Telegram channel.
-      If you don't know the answer, say "I don't have that specific information. Please check the official INU website or Telegram channel."
-      
-      Question: \
-    \;
+    const inuContext = "You are the official AI assistant for Injibara University (INU). " +
+      "Answer questions accurately based on the following information: " +
+      "Official Name: Injibara University (INU). " +
+      "Location: Injibara town, Awi Zone, Amhara Region, Ethiopia. " +
+      "Establishment: Established in 2015 (EC). " +
+      "Current President: Dr. Gardachew Worku (PhD). " +
+      "Student Union President (2019 EC): Werku Endashaw. " +
+      "Official Website: https://www.inu.edu.et/ " +
+      "Official Facebook: https://www.facebook.com/Injiuni/ " +
+      "Official Telegram: https://t.me/injiuniversity " +
+      "If the user asks about news, events, or specific student union information not listed here, politely direct them to check the official website or Telegram channel. " +
+      "If you don't know the answer, say 'I don't have that specific information. Please check the official INU website or Telegram channel.' " +
+      "Question: " + question;
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
     
-    // የድግግሞሽ (Retry) ስርዓት
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
