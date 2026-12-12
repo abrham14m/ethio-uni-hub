@@ -205,7 +205,7 @@ app.get("/api/teacher/students", async (req, res) => {
   try {
     const { teacher_id } = req.query;
     const [rows] = await pool.query(
-      "",
+      "SELECT DISTINCT u.user_id, u.full_name, u.institution_id, u.batch, u.semester, ta.course_code FROM users u JOIN teacher_assignments ta ON ta.batch = u.batch AND ta.dept_id = u.dept_id AND ta.semester = u.semester WHERE ta.teacher_code = ? AND u.role = 'student'",
       [teacher_id]
     );
     res.json({ students: rows });
@@ -778,6 +778,7 @@ app.post("/api/upload-file", upload.single('file'), async (req, res) => {
     res.status(500).json({ error: "Failed to upload file." });
   }
 });
+
 
 
 
