@@ -637,8 +637,8 @@ app.get("/api/files", async (req, res) => {
 // ==========================================
 // 📤 Upload File & 📝 Create Exam
 // ==========================================
-const multer = require('multer');
-const upload = multer({ dest: 'uploads/' });
+
+
 
 // 1. ፋይል መጫን
 app.post("/api/upload-file", upload.single('file'), async (req, res) => {
@@ -753,8 +753,8 @@ app.post("/api/save-grades", async (req, res) => {
 });
 
 // 4. ፋይል መጫን (Upload)
-const multer = require('multer');
-const upload = multer({ dest: 'uploads/' });
+
+
 
 app.post("/api/upload-file", upload.single('file'), async (req, res) => {
   try {
@@ -776,4 +776,5 @@ app.post("/api/upload-file", upload.single('file'), async (req, res) => {
     res.status(500).json({ error: "Failed to upload file." });
   }
 });
+
 
