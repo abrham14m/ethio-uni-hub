@@ -633,3 +633,49 @@ app.get("/api/files", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// 📤 Upload File & 📝 Create Exam
+// ==========================================
+const multer = require('multer');
+const upload = multer({ dest: 'uploads/' });
+
+// 1. ፋይል መጫን
+app.post("/api/upload-file", upload.single('file'), async (req, res) => {
+  try {
+    const { course_code, batch, uploaded_by } = req.body;
+    const file = req.file;
+
+    if (!file) {
+      return res.status(400).json({ error: "No file uploaded." });
+    }
+
+    await pool.query(
+      "INSERT INTO files (file_name, file_path, file_type, course_code, batch, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [file.originalname, file.path, file.mimetype, course_code, batch, uploaded_by]
+    );
+
+    res.json({ message: "File uploaded successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to upload file." });
+  }
+});
+
+// 2. ፈተና መፍጠር
+app.post("/api/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_number, duration_minutes, batch, created_by } = req.body;
+    
+    const [result] = await pool.query(
+      "INSERT INTO exams (course_code, verification_number, duration_minutes, batch, created_by) VALUES (?, ?, ?, ?, ?)",
+      [course_code, verification_number, duration_minutes, batch, created_by]
+    );
+
+    res.json({ message: "Exam created successfully!", exam_id: result.insertId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create exam." });
+  }
+});
+
