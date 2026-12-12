@@ -358,3 +358,44 @@ app.get("/api/student-grades", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+// የኮርሶች ዝርዝር (ለ Dropdown)
+app.get("/api/courses-list", async (req, res) => {
+  try {
+    const { dept_id } = req.query;
+    let query = "SELECT course_id, course_code, course_name FROM courses";
+    let params = [];
+    if (dept_id) {
+      query += " WHERE dept_id = ?";
+      params.push(dept_id);
+    }
+    const [rows] = await pool.query(query, params);
+    res.json({ courses: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch courses." });
+  }
+});
+
+// ኮርስ ለመምህር መመደብ (አንድ ኮርስ ለአንድ መምህር)
+app.post("/api/assign-course", async (req, res) => {
+  try {
+    const { teacher_id, course_code, dept_id, batch } = req.body;
+    
+    // ኮርሱ ቀድሞ መምህር እንዳለው አረጋግጥ
+    const [existing] = await pool.query(
+      "SELECT * FROM teacher_assignments WHERE course_code = ? AND batch = ?",
+      [course_code, batch]
+    );
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This course is already assigned to a teacher for this batch." });
+    }
+
+    await pool.query(
+      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch) VALUES (?, ?, ?, ?)",
+      [teacher_id, course_code, dept_id, batch]
+    );
+
+    res.json({ message: "Course assigned successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to assign course." });
+  }
+});
