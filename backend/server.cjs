@@ -424,11 +424,17 @@ app.get("/api/teachers-list", async (req, res) => {
 // ==========================================
 // Course ለ Teacher መመደብ (Batch እና Semester ያለው)
 // ==========================================
+
+
+
+// ==========================================
+// Course ለ Teacher መመደብ (Batch እና Semester ያለው)
+// ==========================================
 app.post("/api/assign-course", async (req, res) => {
   try {
     const { teacher_id, course_code, dept_id, batch, semester } = req.body;
     
-    console.log("Received assign-course data:", req.body); // መረጃውን ለማየት
+    console.log("Received assign-course data:", req.body);
 
     if (!batch || !semester) {
       return res.status(400).json({ error: "Batch and Semester are required." });
@@ -452,7 +458,7 @@ app.post("/api/assign-course", async (req, res) => {
 
     res.json({ message: "Course assigned successfully!" });
   } catch (err) {
-    console.error("Assign Course Error:", err); // ስህተቱን በ Log ላይ ለማየት
+    console.error("Assign Course Error:", err);
     res.status(500).json({ error: "Failed to assign course." });
   }
 });
