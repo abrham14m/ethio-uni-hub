@@ -192,6 +192,7 @@ const [usersList, setUsersList] = useState([]);
       setStudentFiles(data.files || []);
     } catch (err) { console.error(err); }
   };
+  
   const fetchUsers = async () => {
     try {
       const data = await apiFetch("/api/users");
@@ -525,7 +526,7 @@ const [usersList, setUsersList] = useState([]);
                   )}
                   {(user.role === "student" || !user.role) && (
                     <>
-                      <button className="dash-action-btn" onClick={() => alert("AI ረዳት")}>AI ረዳት</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("aiChat")}>AI ረዳት</button>
                       <button className="dash-action-btn" onClick={() => alert("Online Exam")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => alert("Score / Grade")}>Score / Grade</button>
                       <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
@@ -852,6 +853,10 @@ const [usersList, setUsersList] = useState([]);
 }
 
 export default App;
+
+
+
+
 
 
 
