@@ -26,22 +26,7 @@ const pool = mysql.createPool({
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
 // 2. የመግቢያ አድራሻ (Login)
-app.post("/api/login", async (req, res) => {
-  try {
-    const { institution_id, password } = req.body;
-    const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
-    const user = rows[0];
-    
-    if (!user || user.password_hash !== password) {
-      return res.status(401).json({ error: "Invalid credentials." });
-    }
 
-    const token = jwt.sign({ id: user.user_id, role: user.role, college_id: user.college_id, dept_id: user.dept_id }, JWT_SECRET);
-    res.json({ token, user });
-  } catch (err) {
-    res.status(500).json({ error: "Login failed." });
-  }
-});
 
 // 3. Dean መመዝገቢያ
 app.post("/api/register-dean", async (req, res) => {
@@ -460,6 +445,41 @@ app.post("/api/assign-course", async (req, res) => {
   } catch (err) {
     console.error("Assign Course Error:", err);
     res.status(500).json({ error: "Failed to assign course." });
+  }
+});
+
+
+// ==========================================
+// የመግቢያ አድራሻ (Login)
+// ==========================================
+app.post("/api/login", async (req, res) => {
+  try {
+    const { institution_id, password } = req.body;
+    console.log("Login attempt:", institution_id); // ለማየት
+
+    const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
+    const user = rows[0];
+    
+    if (!user) {
+      return res.status(401).json({ error: "User not found." });
+    }
+
+    // የይለፍ ቃል ማወዳደር
+    if (user.password_hash !== password) {
+      return res.status(401).json({ error: "Invalid credentials." });
+    }
+
+    // ቶከን መፍጠር
+    const token = jwt.sign(
+      { id: user.user_id, role: user.role, college_id: user.college_id, dept_id: user.dept_id }, 
+      JWT_SECRET
+    );
+    
+    console.log("Login successful for:", user.full_name);
+    res.json({ token, user });
+  } catch (err) {
+    console.error("Login Error:", err);
+    res.status(500).json({ error: "Login failed." });
   }
 });
 
