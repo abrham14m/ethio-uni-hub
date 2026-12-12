@@ -308,7 +308,7 @@ function App() {
     }
   };
     
-    const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
+      const saveGrades = async (studentId, courseCode, mid, assign, final, semester) => {
     try {
       await apiFetch("/api/save-grades", {
         method: "POST",
@@ -932,6 +932,10 @@ function App() {
 }
 
 export default App;
+
+
+
+
 
 
 
