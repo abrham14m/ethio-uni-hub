@@ -922,6 +922,122 @@ function App() {
                 <p>System configurations will appear here (Coming Soon).</p>
                 <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
+            )}             {/* My Students Form */}
+            {activeForm === "teacherStudents" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>My Students</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Batch</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Course</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {teacherStudents.map((s) => (
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{s.full_name}</td>
+                        <td style={{ padding: '10px' }}>{s.institution_id}</td>
+                        <td style={{ padding: '10px' }}>{s.batch || '-'}</td>
+                        <td style={{ padding: '10px' }}>{s.course_code || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {/* Manage Grades Form */}
+            {activeForm === "manageGrades" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '900px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Manage Student Grades</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px' }}>Student Name</th>
+                      <th style={{ padding: '10px' }}>Student ID</th>
+                      <th style={{ padding: '10px' }}>Mid</th>
+                      <th style={{ padding: '10px' }}>Assignment</th>
+                      <th style={{ padding: '10px' }}>Final</th>
+                      <th style={{ padding: '10px' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {teacherStudents.map((s) => (
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{s.full_name}</td>
+                        <td style={{ padding: '10px' }}>{s.institution_id}</td>
+                        <td style={{ padding: '10px' }}>
+                          <input type="number" placeholder="0" id={`mid-${s.user_id}`} style={{ width: '60px', padding: '5px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                        </td>
+                        <td style={{ padding: '10px' }}>
+                          <input type="number" placeholder="0" id={`assign-${s.user_id}`} style={{ width: '60px', padding: '5px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                        </td>
+                        <td style={{ padding: '10px' }}>
+                          <input type="number" placeholder="0" id={`final-${s.user_id}`} style={{ width: '60px', padding: '5px', borderRadius: '5px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                        </td>
+                        <td style={{ padding: '10px' }}>
+                          <button className="btn-admin" style={{ padding: '5px 10px', fontSize: '12px' }} 
+                            onClick={() => {
+                              const mid = document.getElementById(`mid-${s.user_id}`).value;
+                              const assign = document.getElementById(`assign-${s.user_id}`).value;
+                              const final = document.getElementById(`final-${s.user_id}`).value;
+                              if (!mid || !assign || !final) { alert("እባክህ ሁሉንም ሙላ!"); return; }
+                              saveGrades(s.user_id, s.course_code || "comp01", mid, assign, final, "1");
+                            }}>Save</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {/* Upload Files Form */}
+            {activeForm === "uploadFiles" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Upload File</h3>
+                <form onSubmit={(e) => { e.preventDefault(); alert('ፋይል በተሳካ ሁኔታ ተጭኗል!'); setActiveForm(""); }} className="admin-form">
+                  <select required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+                    <option value="">-- Select Course --</option>
+                    <option value="comp01">comp01 - C++</option>
+                  </select>
+                  <select required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+                    <option value="">-- Select Batch --</option>
+                    <option value="Batch 1">Batch 1</option>
+                    <option value="Batch 2">Batch 2</option>
+                  </select>
+                  <input type="file" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                  <button type="submit" className="btn-admin">Upload</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+
+            {/* Online Exam Form */}
+            {activeForm === "onlineExam" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
+                <form onSubmit={(e) => { e.preventDefault(); alert('ፈተና በተሳካ ሁኔታ ተፈጥሯል!'); setActiveForm(""); }} className="admin-form">
+                  <select required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+                    <option value="">-- Select Course --</option>
+                    <option value="comp01">comp01 - C++</option>
+                  </select>
+                  <input type="text" placeholder="Verification Number" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                  <input type="number" placeholder="Duration (Minutes)" required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }} />
+                  <select required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}>
+                    <option value="">-- Select Batch --</option>
+                    <option value="Batch 1">Batch 1</option>
+                    <option value="Batch 2">Batch 2</option>
+                  </select>
+                  <button type="submit" className="btn-admin">Create Exam</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
             )}
 
           </div>
