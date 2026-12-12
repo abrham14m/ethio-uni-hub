@@ -722,6 +722,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint for students (Gemini API)
+
+
+
+// AI Chat endpoint for students (Gemini API with retry logic)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -729,16 +733,42 @@ app.post("/api/student/ask-ai", async (req, res) => {
     if (!apiKey) {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
+    
     const prompt = "You are the AI assistant for Injibara University (INU). Answer the student's question accurately. Question: " + question;
-    const response = await fetch("https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=" + apiKey, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
-    });
-    const data = await response.json();
-    console.log("Gemini Response:", JSON.stringify(data));
-    const reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "ምንም መልስ አልተገኘም።";
-    res.json({ reply });
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
+    
+    // የድግግሞሽ (Retry) ስርዓት - 503 ስህተት ሲፈጠር በደረጃ በደረጃ ይጠብቃል
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+        });
+        
+        const data = await response.json();
+        console.log("Gemini Response:", JSON.stringify(data));
+        
+        if (data.error && data.error.code === 503) {
+          // 503 ስህተት ከሆነ በደረጃ በደረጃ ጠብቀን እንደገና እንሞክር
+          lastError = "AI አገልግሎት ላይ ጫና አለ። እባክህ ትንሽ ቆይተህ እንደገና ሞክር።";
+          const waitTime = Math.pow(2, attempt) * 1000; // 1s, 2s, 4s
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+          continue;
+        }
+        
+        const reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "ምንም መልስ አልተገኘም።";
+        return res.json({ reply });
+        
+      } catch (err) {
+        lastError = err.message;
+      }
+    }
+    
+    // ሁሉም ሙከራዎች ካልተሳኩ
+    res.json({ reply: lastError || "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
+    
   } catch (err) {
     console.error(err);
     res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
