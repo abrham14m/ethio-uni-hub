@@ -647,7 +647,18 @@ function App() {
                     <option value="Batch 6">Batch 6</option>
                     <option value="Batch 7">Batch 7</option>
                   </select>
-                  <select value={studentSemester} onChange={(e) => setStudentSemester(e.target.value)} required>
+                  
+                  {/* Semester Dropdown */}
+                  <select 
+                    value={assignSemester} 
+                    onChange={(e) => setAssignSemester(e.target.value)} 
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+                  >
+                    <option value="">-- Select Semester --</option>
+                    <option value="1">1ኛ ሰሚስተር</option>
+                    <option value="2">2ኛ ሰሚስተር</option>
+                  </select><select value={studentSemester} onChange={(e) => setStudentSemester(e.target.value)} required>
                     <option value="">Select Semester</option>
                     <option value="1">Semester 1</option>
                     <option value="2">Semester 2</option>
@@ -722,7 +733,18 @@ function App() {
                     <option value="Batch 7">Batch 7</option>
                   </select>
 
-                  <button type="submit" className="btn-admin">Assign Course</button>
+                  
+                  {/* Semester Dropdown */}
+                  <select 
+                    value={assignSemester} 
+                    onChange={(e) => setAssignSemester(e.target.value)} 
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
+                  >
+                    <option value="">-- Select Semester --</option>
+                    <option value="1">1ኛ ሰሚስተር</option>
+                    <option value="2">2ኛ ሰሚስተር</option>
+                  </select><button type="submit" className="btn-admin">Assign Course</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
               </div>
@@ -877,6 +899,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
