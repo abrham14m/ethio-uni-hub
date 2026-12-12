@@ -713,15 +713,13 @@ function App() {
                     style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff' }}
                   >
                     <option value="">-- Select Batch --</option>
-                    <option value="2015">2015</option>
-                    <option value="2016">2016</option>
-                    <option value="2017">2017</option>
-                    <option value="2018">2018</option>
-                    <option value="2019">2019</option>
-                    <option value="2020">2020</option>
-                    <option value="2021">2021</option>
-                    <option value="2022">2022</option>
-                    <option value="2023">2023</option>
+                    <option value="Batch 1">Batch 1</option>
+                    <option value="Batch 2">Batch 2</option>
+                    <option value="Batch 3">Batch 3</option>
+                    <option value="Batch 4">Batch 4</option>
+                    <option value="Batch 5">Batch 5</option>
+                    <option value="Batch 6">Batch 6</option>
+                    <option value="Batch 7">Batch 7</option>
                   </select>
 
                   <button type="submit" className="btn-admin">Assign Course</button>
