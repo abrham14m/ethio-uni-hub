@@ -62,9 +62,6 @@ function App() {
     // አዲስ stateዎች (ለ Dropdown)
   const [teachersList, setTeachersList] = useState([]);
   const [coursesList, setCoursesList] = useState([]);
-    // አዲስ stateዎች (ለ Dropdown)
-  const [teachersList, setTeachersList] = useState([]);
-  const [coursesList, setCoursesList] = useState([]);
   const [usersList, setUsersList] = useState([]);
 
   useEffect(() => {
@@ -881,6 +878,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 
