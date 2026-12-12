@@ -210,22 +210,31 @@ app.post("/api/register-course", async (req, res) => {
   }
 });
 
-// 10. Course ለ Teacher መመደብ (Batch ያለው)
+// 10. Course ለ Teacher መመደብ (Batch እና Semester ያለው)
 app.post("/api/assign-course", async (req, res) => {
   try {
-    const { teacher_id, course_code, dept_id, batch } = req.body;
+    const { teacher_id, course_code, dept_id, batch, semester } = req.body;
     
     if (!batch) {
       return res.status(400).json({ error: "Batch is required." });
     }
 
+    const [existing] = await pool.query(
+      "SELECT * FROM teacher_assignments WHERE course_code = ? AND batch = ? AND semester = ?",
+      [course_code, batch, semester]
+    );
+    if (existing.length > 0) {
+      return res.status(400).json({ error: "This course is already assigned for this batch and semester." });
+    }
+
     await pool.query(
-      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch) VALUES (?, ?, ?, ?)",
-      [teacher_id, course_code, dept_id, batch]
+      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch, semester) VALUES (?, ?, ?, ?, ?)",
+      [teacher_id, course_code, dept_id, batch, semester]
     );
 
     res.json({ message: "Course assigned successfully!" });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Failed to assign course." });
   }
 });
@@ -454,3 +463,4 @@ app.get("/api/teachers-list", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch teachers." });
   }
 });
+
