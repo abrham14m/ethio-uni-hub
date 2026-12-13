@@ -43,7 +43,7 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. AI Chat (Advanced AI Assistant with Context)
+// 3. AI Chat (Advanced AI Assistant with DB Context)
 app.post("/api/ai/chat", async (req, res) => {
   try {
     const { message, userRole, userName } = req.body;
@@ -60,22 +60,29 @@ app.post("/api/ai/chat", async (req, res) => {
       const [colleges] = await pool.query("SELECT college_name FROM colleges");
       const [departments] = await pool.query("SELECT dept_name FROM departments");
       
-      // Fetch latest news
-      const [news] = await pool.query("SELECT title, content, created_at FROM news ORDER BY created_at DESC LIMIT 5");
+      // Fetch latest news - Limit to 3 to avoid token limits
+      const [news] = await pool.query("SELECT title, content, created_by_code FROM news ORDER BY created_at DESC LIMIT 3");
       
+      const newsText = news.map((n, i) => `
+        [News ${i + 1}]
+        Title: ${n.title}
+        Author: ${n.created_by_code || "Admin"}
+        Content: ${n.content}
+      `).join("\n");
+
       dbContext = `
         Current University Data:
         - Colleges: ${colleges.length > 0 ? colleges.map(c => c.college_name).join(", ") : "None"}
         - Departments: ${departments.length > 0 ? departments.map(d => d.dept_name).join(", ") : "None"}
         
         Latest University News/Announcements:
-        ${news.length > 0 ? news.map(n => `Title: ${n.title} | Content: ${n.content}`).join("\n") : "No news posted yet."}
+        ${news.length > 0 ? newsText : "No news posted yet."}
       `;
     } catch (dbErr) {
       console.error("Could not fetch DB context:", dbErr);
     }
 
-    // System prompt to give AI knowledge about INU and DB
+    // System prompt
     const systemPrompt = `
       You are the official AI Assistant for Injibara University (INU). 
       About INU: Injibara University is a public university in Injibara, Awi Zone, Amhara Region, Ethiopia. Established in 2015.
@@ -84,9 +91,9 @@ app.post("/api/ai/chat", async (req, res) => {
       ${dbContext}
       
       Instructions:
-      - Answer clearly and accurately.
-      - If the user is an Admin, Dean, or Head, provide them with administrative help based on the data provided.
-      - If the user asks about news, announcements, or recent events, read from the "Latest University News/Announcements" section above and summarize it for them.
+      - Answer clearly and accurately in Amharic.
+      - If the user asks about news, announcements, or recent events, read the "Latest University News/Announcements" section above carefully. 
+      - Summarize the news nicely. Do NOT cut the text abruptly.
       - Keep your answers professional and helpful.
     `;
 
@@ -99,6 +106,9 @@ app.post("/api/ai/chat", async (req, res) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          maxOutputTokens: 2048, // Give it more room to write
+        }
       }),
     });
 
