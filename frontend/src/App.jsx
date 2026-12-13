@@ -63,11 +63,8 @@ function App() {
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [profilePassword, setProfilePassword] = useState("");
 
-    const [examCode, setExamCode] = useState("");
-  const [examCourse, setExamCourse] = useState("");
-  const [examVerifyCode, setExamVerifyCode] = useState("");
+  const [usersList, setUsersList] = useState([]);
 
-const [usersList, setUsersList] = useState([]);
   // Exam States
   const [examCode, setExamCode] = useState("");
   const [examCourse, setExamCourse] = useState("");
@@ -101,6 +98,16 @@ const [usersList, setUsersList] = useState([]);
       }
     }
   }, []);
+
+  // Timer ማስኬጃ
+  useEffect(() => {
+    if (activeForm === "takeExam" && timeLeft > 0) {
+      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    } else if (timeLeft === 0 && activeForm === "takeExam") {
+      handleSubmitExam(); // ጊዜ ሲያልቅ በራሱ እንዲያስገባ
+    }
+  }, [timeLeft, activeForm]);
 
   const fetchColleges = async () => {
     try {
@@ -191,7 +198,7 @@ const [usersList, setUsersList] = useState([]);
     setShowActions(false);
   };
 
-      const handleAskAI = async (e) => {
+  const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
 
@@ -405,7 +412,6 @@ const [usersList, setUsersList] = useState([]);
   const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
-      // ፈተናውን በ "|" በመለየት ወደ ጥያቄዎች መቀየር
       const questionsArray = examQuestionsText.split("|").map(q => q.trim()).filter(q => q !== "");
       if (questionsArray.length === 0) return alert("እባክህ ቢያንስ አንድ ጥያቄ አስገባ።");
 
@@ -420,7 +426,7 @@ const [usersList, setUsersList] = useState([]);
           questions: questionsArray
         }),
       });
-      alert("ፈተናው በተሳካ ሁኔታ ተፈጥሯል እና ለተማሪዎች ተልኳል!");
+      alert("ፈተናው በተሳካ ሁኔታ ተፈጥሯል!");
       setExamCode(""); setExamCourse(""); setExamBatch(""); setExamQuestionsText(""); setActiveForm("");
     } catch (err) { alert("ስህተት: " + err.message); }
   };
@@ -434,7 +440,7 @@ const [usersList, setUsersList] = useState([]);
       });
       if (data.success) {
         setActiveExam(data.exam);
-        setTimeLeft(data.exam.duration * 60); // በሰከንድ
+        setTimeLeft(data.exam.duration * 60);
         setActiveForm("takeExam");
       }
     } catch (err) { alert("ስህተት: " + err.message); }
@@ -449,42 +455,6 @@ const [usersList, setUsersList] = useState([]);
       });
       alert("ፈተናው በተሳካ ሁኔታ ጨርሷል!");
       setActiveExam(null); setStudentAnswers({}); setActiveForm("");
-    } catch (err) { alert("ስህተት: " + err.message); }
-  };
-
-  // Timer ማስኬጃ
-  useEffect(() => {
-    if (activeForm === "takeExam" && timeLeft > 0) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (timeLeft === 0 && activeForm === "takeExam") {
-      handleSubmitExam(); // ጊዜ ሲያልቅ በራሱ እንዲያስገባ
-    }
-  }, [timeLeft, activeForm]);
-
-  const handleCreateExam = async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch("/api/teacher/create-exam", {
-        method: "POST",
-        body: JSON.stringify({ course_code: examCourse, verification_code: examCode, teacher_id: user.institution_id }),
-      });
-      alert("የፈተና ቁጥር በተሳካ ሁኔታ ተፈጥሯል!");
-      setExamCode(""); setExamCourse(""); setActiveForm("");
-    } catch (err) { alert("ስህተት: " + err.message); }
-  };
-
-  const handleVerifyExam = async (e) => {
-    e.preventDefault();
-    try {
-      const data = await apiFetch("/api/student/verify-exam", {
-        method: "POST",
-        body: JSON.stringify({ student_id: user.institution_id, course_code: examCourse, verification_code: examVerifyCode }),
-      });
-      if (data.success) {
-        alert("በተሳካ ሁኔታ ተረጋግጧል! ፈተናው እየተጀመረ ነው...");
-        setActiveForm(""); 
-      }
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
@@ -729,7 +699,7 @@ const [usersList, setUsersList] = useState([]);
               )}
             </div>
 
-                                    {activeForm === "aiChat" && (
+            {activeForm === "aiChat" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
@@ -1031,35 +1001,7 @@ const [usersList, setUsersList] = useState([]);
               </div>
             )}
 
-            
-            {activeForm === "examVerification" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
-                <h3 style={{ color: '#facc15' }}>የፈተና ማረጋገጫ</h3>
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '15px' }}>
-                  እባክህ መምህሩ የሰጠህን የኮርስ ኮድ እና የፈተና ቁጥር አስገባ።
-                </p>
-                <form onSubmit={handleVerifyExam} className="admin-form">
-                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
-                  <input type="text" placeholder="Verification Code" value={examVerifyCode} onChange={(e) => setExamVerifyCode(e.target.value)} required />
-                  <button type="submit" className="btn-admin">ፈተና ጀምር</button>
-                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
-                </form>
-              </div>
-            )}
-
             {activeForm === "createExam" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
-                <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
-                <form onSubmit={handleCreateExam} className="admin-form">
-                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
-                  <input type="text" placeholder="Verification Code (e.g. 123456)" value={examCode} onChange={(e) => setExamCode(e.target.value)} required />
-                  <button type="submit" className="btn-admin">Generate Exam</button>
-                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
-                </form>
-              </div>
-            )}
-
-                        {activeForm === "createExam" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '600px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
                 <form onSubmit={handleCreateExam} className="admin-form">
@@ -1086,6 +1028,7 @@ const [usersList, setUsersList] = useState([]);
                 </form>
               </div>
             )}
+
             {activeForm === "examVerification" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>የፈተና ማረጋገጫ</h3>
@@ -1100,6 +1043,7 @@ const [usersList, setUsersList] = useState([]);
                 </form>
               </div>
             )}
+
             {activeForm === "takeExam" && activeExam && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
