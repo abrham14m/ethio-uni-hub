@@ -421,6 +421,24 @@ app.post("/api/telegram/student-info", async (req, res) => {
   }
 });
 
+// ================= TELEGRAM BOT API =================
+app.post("/api/telegram/student-info", async (req, res) => {
+  try {
+    const { student_id } = req.body;
+    
+    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+
+    const student = users[0];
+    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
+
+    res.json({ success: true, student, grades });
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    res.status(500).json({ error: "Failed to fetch student info." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

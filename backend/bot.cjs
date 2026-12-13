@@ -1,5 +1,5 @@
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const API_BASE = "https://ethio-uni-hub.onrender.com/api";
+﻿const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const API_BASE = "https://ethio-uni-backend.onrender.com/api";
 
 const sessions = new Map();
 
@@ -18,26 +18,46 @@ async function handleUpdate(update) {
   const chatId = msg.chat.id;
   const text = msg.text.trim();
 
-  if (!sessions.has(chatId)) sessions.set(chatId, { step: "idle", token: null });
+  if (!sessions.has(chatId)) sessions.set(chatId, { step: "idle" });
 
   if (text === "/start") {
-    await tgApi("sendMessage", { chat_id: chatId, text: "Welcome to INU Bot! Send me any message to ask the AI." });
+    await tgApi("sendMessage", { chat_id: chatId, text: "Welcome to INU Bot! Please enter your Student ID to check your grades." });
+    sessions.get(chatId).step = "awaiting_id";
     return;
   }
 
-  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
-  
-  try {
-    const res = await fetch(`${API_BASE}/ai/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text })
-    });
-    const data = await res.json();
-    await tgApi("sendMessage", { chat_id: chatId, text: data.reply || "Sorry, no response." });
-  } catch (err) {
-    await tgApi("sendMessage", { chat_id: chatId, text: "Error connecting to server." });
+  if (sessions.get(chatId).step === "awaiting_id") {
+    await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
+    try {
+      const res = await fetch(`${API_BASE}/telegram/student-info`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: text })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        let reply = `ሰላም ${data.student.full_name}!\n\n`;
+        reply += `📚 **ውጤትህ**\n`;
+        if (data.grades.length > 0) {
+          data.grades.forEach(g => {
+            reply += `- ${g.course_code}: Mid: ${g.mid}, Assignment: ${g.assignment}, Final: ${g.final}\n`;
+          });
+        } else {
+          reply += "ምንም ውጤት አልተመዘገበም።";
+        }
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        sessions.get(chatId).step = "idle";
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም። እባክህ በትክክል አስገባ።" });
+      }
+    } catch (err) {
+      await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል። እባክህ በኋላ ሞክር።" });
+    }
+    return;
   }
+
+  await tgApi("sendMessage", { chat_id: chatId, text: "እባክህ /start በማለት ጀምር።" });
 }
 
 async function startPolling() {
