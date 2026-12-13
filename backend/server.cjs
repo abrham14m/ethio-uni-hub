@@ -884,7 +884,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
 
     const body = {
       contents: chatHistory,
-      tools: [{ google_search: {} }]
+      
     };
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
@@ -928,4 +928,5 @@ app.post("/api/student/ask-ai", async (req, res) => {
     res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
   }
 });
+
 
