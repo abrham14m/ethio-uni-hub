@@ -214,8 +214,33 @@ app.post("/api/teacher/create-exam", async (req, res) => {
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
+    
     const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ?", [student_id]);
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+    
+    const studentBatch = users[0].batch;
+    const studentSemester = users[0].semester || 'Semester 1';
+
+    // የኮርስ ኮድ አጻጻፍ (Case Sensitivity) ሳይለይ እንዲፈልግ
+    const [rows] = await pool.query(
+      `SELECT * FROM exams 
+       WHERE LOWER(course_code) = LOWER(?) AND verification_code = ? AND batch = ? 
+       AND (semester = ? OR semester IS NULL OR semester = '')`,
+      [course_code, verification_code, studentBatch, studentSemester]
+    );
+
+    if (rows.length > 0) {
+      const examData = rows[0];
+      examData.questions = JSON.parse(examData.questions);
+      res.json({ success: true, exam: examData });
+    } else {
+      res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
+    }
+  } catch (err) {
+    console.error("Start exam error:", err);
+    res.status(500).json({ error: "Database error: " + err.message });
+  }
+});
     
     const studentBatch = users[0].batch;
     const studentSemester = users[0].semester || 'Semester 1';
