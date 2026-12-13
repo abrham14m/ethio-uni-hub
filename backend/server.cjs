@@ -44,11 +44,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 // 3. AI Chat (ለሁሉም ተጠቃሚዎች)
-app.post("/api/ai/chat", async (req, res) => {
-  try {
-    const { message } = req.body;
-    const reply = `ሰላም! እኔ የINU AI አስተማሪ ነኝ። ጥያቄህ፦ "${message}" ተቀብያለሁ። (ይህ የሙከራ መልስ ነው።)`;
-    res.json({ reply });
+
   } catch (err) {
     res.status(500).json({ error: "AI error." });
   }
@@ -411,6 +407,53 @@ app.get("/api/teacher/students", async (req, res) => {
 });
 
 // ሰርቨር ማስጀመር
+// 3. AI Chat (በGemini AI)
+app.post("/api/ai/chat", async (req, res) => {
+  try {
+    const { message, history } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({ error: "Gemini API key is missing." });
+    }
+
+    // የተማሪውን መረጃ ከዳታቤዝ አምጣ
+    let studentContext = "";
+    if (req.user && req.user.id) {
+      const [studentRows] = await pool.query(
+        "SELECT full_name, institution_student_id, department, year_of_study FROM users WHERE user_id = ?",
+        [req.user.id]
+      );
+      if (studentRows.length > 0) {
+        const s = studentRows[0];
+        studentContext = `Student Info: Name: ${s.full_name}, ID: ${s.institution_student_id}, Department: ${s.department || "N/A"}, Year: ${s.year_of_study || "N/A"}. `;
+      }
+    }
+
+    const prompt = `You are the AI assistant for Injibara University (INU). Answer clearly and accurately. ${studentContext} Question: ${message}`;
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+    const geminiRes = await fetch(geminiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      }),
+    });
+
+    const geminiData = await geminiRes.json();
+    const reply =
+      geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      "Unable to generate a response right now.";
+
+    res.json({ reply });
+  } catch (err) {
+    console.error("AI chat error:", err);
+    res.status(500).json({ error: "AI chat failed." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
