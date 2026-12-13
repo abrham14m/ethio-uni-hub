@@ -787,9 +787,13 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with History, Language Detection, and Retry Logic
+
+
+
+// AI Chat endpoint with comprehensive INU knowledge base
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
-    const { question, history } = req.body; // history: [{role: "user"|"ai", text: "..."}]
+    const { question, history } = req.body;
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
@@ -804,23 +808,75 @@ app.post("/api/student/ask-ai", async (req, res) => {
       }));
     }
 
-    // የተማሪውን ጥያቄ ወደ ታሪክ መጨመር
-    chatHistory.push({ role: "user", parts: [{ text: question }] });
-
-    const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Answer questions accurately based on your knowledge and search results. " +
+    // ሙሉ የ INU መረጃ ቋት (Knowledge Base)
+    const inuKnowledge = "You are the official AI assistant for Injibara University (INU). " +
+      "Here is the complete knowledge base about INU campus, buildings, and services: " +
+      "=== CAMPUS ENTRANCE GATES === " +
+      "The campus has 4 main gates. " +
+      "Normal students can enter/exit the campus from 12:00 AM (noon) to 12:00 AM (midnight). " +
+      "=== DORMITORIES === " +
+      "There are 8 male dormitories and 5 female dormitories. " +
+      "Dormitory buildings include: Building 201, 203, 205, 208, 2010. " +
+      "=== CAFETERIAS === " +
+      "There are 2 main student cafeterias. " +
+      "Cafeteria 1: Located between Building 201, 203, and 2010 (male dormitories). " +
+      "Cafeteria 2: Located in front of the new auditorium under construction, between classrooms and the clinic. " +
+      "Small breakfast snack bars are also available. " +
+      "There are 2 cafes: One is located in front of the main square (Wana Awudabay), facing north. " +
+      "Cafeteria service hours: Breakfast 1:00 - 2:30 (local time), Lunch 5:30 - 7:30, Dinner 10:30 - 12:30. " +
+      "=== STUDENT CLINIC === " +
+      "Located south of the library. " +
+      "1st floor has a shop, male and female barber shops. " +
+      "Clinic service hours: 2:00 - 6:00 (local time) and 8:00 - 11:00. " +
+      "Emergency service: 24 hours open. " +
+      "=== LIBRARY === " +
+      "Library has a reading and computer section inside. " +
+      "Open from 2:00 AM (local time) to 10:00 PM (local time). " +
+      "Located north of the clinic. " +
+      "=== CLASSROOMS === " +
+      "There are 4 main classroom buildings. " +
+      "All are located behind the administration building (east/north direction). " +
+      "The main administration building is east of the working auditorium. " +
+      "4th floor has a meeting hall. " +
+      "=== ADMINISTRATION BUILDING === " +
+      "Main administration building is located next to the working auditorium on the east side. " +
+      "=== FACULTY OFFICES === " +
+      "2 buildings containing faculty offices are located at the Kidanemihret exit. " +
+      "Parking service is available in that direction. " +
+      "A car wash is located slightly uphill. " +
+      "=== ATM SERVICES === " +
+      "One ATM is located in front of the library and the registrar building. " +
+      "Another ATM is in the ICT building, east of the registrar building. " +
+      "=== LAUNDRY SERVICES === " +
+      "There is one listro (laundry area) between male and female dormitories. " +
+      "4 laundry rooms are available: 2 for females, 2 for males. " +
+      "One laundry room is between Building 205 and 203 (male dormitories), located at Building 208. " +
+      "There is a total of 4 laundry buildings. " +
+      "=== STUDENT SERVICES OFFICE === " +
+      "Dean of Students Services: Dr. Bleay Zeleke (Phone: +251910004169, Email: blzeleke@gmail.com). " +
+      "Meal Preparation and Service Team Leader: Simachew Atalay (Phone: +251918127132). " +
+      "Head of Students Clinic: Addisu Getnet (Phone: +251918124665). " +
+      "Students Dormitory Service Team Leader: Mekuanint Almaw (Phone: +251918307359). " +
+      "=== ACADEMIC INFORMATION === " +
+      "Official Website: https://www.inu.edu.et/ " +
+      "Student Information System (SMIS): https://studentinfo.inu.edu.et/ " +
+      "Official Facebook: https://www.facebook.com/Injiuni " +
+      "Official Telegram: https://t.me/injiuniversity " +
+      "Student Union Telegram: https://t.me/iusu12 " +
+      "=== UNIVERSITY PRESIDENT === " +
+      "Current President: Dr. Gardachew Worku (PhD). " +
+      "=== RESPONSE RULES === " +
       "IMPORTANT: Respond in the SAME language as the user's question. " +
       "If the user asks in Amharic, answer in Amharic. If they ask in English, answer in English. " +
-      "If the question is not related to INU, politely say you can only answer questions about Injibara University. " +
-      "Use the provided chat history to maintain context. " +
+      "If the question is NOT related to Injibara University or its services, politely say you can only answer questions about INU. " +
+      "If you don't know the answer, say 'I don't have that specific information. Please check the official INU website or contact the student services office.' " +
       "Question: " + question;
 
-    // የመጨረሻውን ፕሮምፕት ከታሪክ ጋር ማዋሃድ
-    chatHistory[chatHistory.length - 1].parts[0].text = prompt;
+    chatHistory.push({ role: "user", parts: [{ text: inuKnowledge }] });
 
     const body = {
       contents: chatHistory,
-      tools: [{ google_search: {} }] // የ Google Search Grounding መሳሪያ
+      tools: [{ google_search: {} }]
     };
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
@@ -837,13 +893,11 @@ app.post("/api/student/ask-ai", async (req, res) => {
         const data = await response.json();
         console.log("Gemini Response:", JSON.stringify(data));
         
-        // 429 (Quota Exceeded) ስህተት ካለ
         if (data.error && data.error.code === 429) {
           lastError = "የ AI አገልግሎት ገደብ ተሞልቷል። እባክህ አዲስ API Key ተጠቀም ወይም ትንሽ ቆይተህ ሞክር።";
-          break; // Quota ስህተት ከሆነ እንደገና መሞከር አያስፈልግም
+          break;
         }
 
-        // 503 (High Demand) ስህተት ካለ
         if (data.error && data.error.code === 503) {
           lastError = "AI አገልግሎት ላይ ጫና አለ። እባክህ ትንሽ ቆይተህ እንደገና ሞክር።";
           const waitTime = Math.pow(2, attempt) * 1000;
