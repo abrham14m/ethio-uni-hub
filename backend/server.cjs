@@ -43,19 +43,49 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. AI Chat (using Gemini AI)
+// 3. AI Chat (Advanced AI Assistant with Context)
 app.post("/api/ai/chat", async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, userRole, userName } = req.body;
     const apiKey = process.env.GEMINI_API_KEY;
-    // Using the latest available model as requested by Google
     const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
     if (!apiKey) {
       return res.status(500).json({ error: "Gemini API key is missing." });
     }
 
-    const prompt = "You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: " + message;
+    // Fetch some DB context to feed the AI
+    let dbContext = "";
+    try {
+      const [colleges] = await pool.query("SELECT college_name FROM colleges");
+      const [departments] = await pool.query("SELECT dept_name FROM departments");
+      
+      dbContext = `
+        Current University Data:
+        - Number of Colleges: ${colleges.length}
+        - Colleges: ${colleges.map(c => c.college_name).join(", ")}
+        - Number of Departments: ${departments.length}
+        - Departments: ${departments.map(d => d.dept_name).join(", ")}
+      `;
+    } catch (dbErr) {
+      console.error("Could not fetch DB context:", dbErr);
+    }
+
+    // System prompt to give AI knowledge about INU
+    const systemPrompt = `
+      You are the official AI Assistant for Injibara University (INU). 
+      About INU: Injibara University is a public university in Injibara, Awi Zone, Amhara Region, Ethiopia. Established in 2015.
+      Currently, the user you are talking to is: ${userName || "Unknown"} (Role: ${userRole || "Guest"}).
+      
+      ${dbContext}
+      
+      Instructions:
+      - Answer clearly and accurately.
+      - If the user is an Admin, Dean, or Head, provide them with administrative help based on the data provided.
+      - Keep your answers professional and helpful.
+    `;
+
+    const prompt = `${systemPrompt}\n\nUser Question: ${message}`;
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
