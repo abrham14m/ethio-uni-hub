@@ -3,6 +3,7 @@ import { apiFetch } from "./api";
 import "./App.css";
 
 function App() {
+  // --- States ---
   const [page, setPage] = useState("home");
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -13,75 +14,63 @@ function App() {
   const [showActions, setShowActions] = useState(false);
   const [activeForm, setActiveForm] = useState("");
 
-  // AI Chat State
+  // AI Chat
   const [aiChat, setAiChat] = useState([]);
   const [aiQuestion, setAiQuestion] = useState("");
 
-  // Admin Forms State
+  // Forms State
   const [deanName, setDeanName] = useState("");
   const [deanId, setDeanId] = useState("");
   const [deanPassword, setDeanPassword] = useState("");
   const [deanCollege, setDeanCollege] = useState("");
-
   const [collegeName, setCollegeName] = useState("");
   const [collegesList, setCollegesList] = useState([]);
-
-  // Dean Forms State
   const [deptName, setDeptName] = useState("");
   const [headName, setHeadName] = useState("");
   const [headId, setHeadId] = useState("");
   const [headPassword, setHeadPassword] = useState("");
   const [headDept, setHeadDept] = useState("");
   const [departmentsList, setDepartmentsList] = useState([]);
-
-  // Head Forms State
   const [teacherName, setTeacherName] = useState("");
   const [teacherId, setTeacherId] = useState("");
   const [teacherPassword, setTeacherPassword] = useState("");
-
   const [studentName, setStudentName] = useState("");
   const [studentId, setStudentId] = useState("");
   const [studentPassword, setStudentPassword] = useState("");
   const [studentBatch, setStudentBatch] = useState("");
   const [studentSemester, setStudentSemester] = useState("");
   const [studentYear, setStudentYear] = useState("");
-
   const [courseCode, setCourseCode] = useState("");
   const [courseName, setCourseName] = useState("");
   const [creditHours, setCreditHours] = useState("");
-
   const [assignTeacherId, setAssignTeacherId] = useState("");
   const [assignCourseCode, setAssignCourseCode] = useState("");
   const [assignBatch, setAssignBatch] = useState("");
   const [coursesList, setCoursesList] = useState([]);
-
   const [gradesList, setGradesList] = useState([]);
   const [teacherStudents, setTeacherStudents] = useState([]);
-
   const [newsTitle, setNewsTitle] = useState("");
   const [newsContent, setNewsContent] = useState("");
-
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [profilePassword, setProfilePassword] = useState("");
-
   const [usersList, setUsersList] = useState([]);
 
-  // Exam States
+  // Exam State
   const [examCode, setExamCode] = useState("");
   const [examCourse, setExamCourse] = useState("");
   const [examBatch, setExamBatch] = useState("");
   const [examSemester, setExamSemester] = useState("");
   const [examDuration, setExamDuration] = useState(30);
   const [examQuestionsText, setExamQuestionsText] = useState("");
-  
   const [verifyCode, setVerifyCode] = useState("");
   const [verifyCourse, setVerifyCourse] = useState("");
-  
   const [activeExam, setActiveExam] = useState(null);
   const [studentAnswers, setStudentAnswers] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
 
-  // New States for Grades & Batches
+  // Grades & Batches
   const [batchStudents, setBatchStudents] = useState([]);
   const [selectedBatchForStudents, setSelectedBatchForStudents] = useState("");
   const [selectedSemesterForStudents, setSelectedSemesterForStudents] = useState("");
@@ -91,11 +80,12 @@ function App() {
   const [gradeAssignment, setGradeAssignment] = useState("");
   const [gradeFinal, setGradeFinal] = useState("");
 
-  // New States for Exam Results
+  // Exam Results
   const [teacherExams, setTeacherExams] = useState([]);
   const [selectedExamForResults, setSelectedExamForResults] = useState("");
   const [examResults, setExamResults] = useState([]);
 
+  // --- Use Effects ---
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
     const token = localStorage.getItem("ethio_uni_token");
@@ -107,64 +97,79 @@ function App() {
       fetchColleges();
       fetchCoursesList();
       fetchChatHistory(parsed.user_id);
-      if (parsed.role === "dean" && parsed.college_id) {
-        fetchDepartments(parsed.college_id);
-      }
-      if (parsed.role === "teacher") {
-        fetchTeacherStudents(parsed.institution_id);
-      }
+      if (parsed.role === "dean" && parsed.college_id) fetchDepartments(parsed.college_id);
+      if (parsed.role === "teacher") fetchTeacherStudents(parsed.institution_id);
     }
   }, []);
 
-  // Timer
+  // Timer እና Tab Switch ቁጥጥር
   useEffect(() => {
+    let timer;
     if (activeForm === "takeExam" && timeLeft > 0) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
+      timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
     } else if (timeLeft === 0 && activeForm === "takeExam") {
       handleSubmitExam();
     }
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && activeForm === "takeExam") {
+        setTabSwitchCount(prev => {
+          const newCount = prev + 1;
+          if (newCount >= 3) {
+            alert("ከፈተና ገጹ 3 ጊዜ ወጥተዋል! ፈተናው በራስ-ሰር ይዘጋል።");
+            handleSubmitExam();
+            return 3;
+          } else {
+            alert(`ማስጠንቀቂያ: ከፈተና ገጹ ወጥተዋል! (${newCount}/3)`);
+            return newCount;
+          }
+        });
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [timeLeft, activeForm]);
 
+  // --- Functions ---
   const fetchColleges = async () => {
     try {
       const data = await apiFetch("/api/colleges");
       setCollegesList(data.colleges || []);
-      if (data.colleges && data.colleges.length > 0) {
-        setDeanCollege(data.colleges[0].college_name);
-      }
-    } catch (err) { console.error("Failed to fetch colleges:", err); }
+      if (data.colleges && data.colleges.length > 0) setDeanCollege(data.colleges[0].college_name);
+    } catch (err) { console.error(err); }
   };
 
   const fetchDepartments = async (collegeId) => {
     try {
       const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
       setDepartmentsList(data.departments || []);
-      if (data.departments && data.departments.length > 0) {
-        setHeadDept(data.departments[0].dept_name);
-      }
-    } catch (err) { console.error("Failed to fetch departments:", err); }
+      if (data.departments && data.departments.length > 0) setHeadDept(data.departments[0].dept_name);
+    } catch (err) { console.error(err); }
   };
 
   const fetchCoursesList = async () => {
     try {
       const data = await apiFetch("/api/courses-list");
       setCoursesList(data.courses || []);
-    } catch (err) { console.error("Failed to fetch courses:", err); }
+    } catch (err) { console.error(err); }
   };
 
   const fetchTeacherStudents = async (teacherCode) => {
     try {
       const data = await apiFetch(`/api/teacher/students?teacher_id=${teacherCode}`);
       setTeacherStudents(data.students || []);
-    } catch (err) { console.error("Failed to fetch teacher students:", err); }
+    } catch (err) { console.error(err); }
   };
 
   const fetchChatHistory = async (studentId) => {
     try {
       const data = await apiFetch(`/api/student/chat-history?student_id=${studentId}`);
       setAiChat(data.history || []);
-    } catch (err) { console.error("Failed to fetch chat history:", err); }
+    } catch (err) { console.error(err); }
   };
 
   const handleLogin = async (e) => {
@@ -172,8 +177,7 @@ function App() {
     setError("");
     setLoading(true);
     try {
-      const payload = { institution_id: id, password };
-      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(payload) });
+      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify({ institution_id: id, password }) });
       if (data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
@@ -183,16 +187,10 @@ function App() {
         fetchColleges();
         fetchCoursesList();
         fetchChatHistory(data.user.user_id);
-        if (data.user.role === "dean" && data.user.college_id) {
-          fetchDepartments(data.user.college_id);
-        }
-        if (data.user.role === "teacher") {
-          fetchTeacherStudents(data.user.institution_id);
-        }
+        if (data.user.role === "dean" && data.user.college_id) fetchDepartments(data.user.college_id);
+        if (data.user.role === "teacher") fetchTeacherStudents(data.user.institution_id);
       }
-    } catch (err) {
-      setError(err.message || "Invalid credentials");
-    } finally { setLoading(false); }
+    } catch (err) { setError(err.message || "Invalid credentials"); } finally { setLoading(false); }
   };
 
   const handleLogout = () => {
@@ -211,25 +209,16 @@ function App() {
     setAiQuestion("");
 
     try {
-      await apiFetch("/api/student/save-chat", {
-        method: "POST",
-        body: JSON.stringify({ student_id: user.user_id, role: "user", message: userMessage.message })
-      });
-    } catch (err) { console.error("Failed to save user chat:", err); }
+      await apiFetch("/api/student/save-chat", { method: "POST", body: JSON.stringify({ student_id: user.user_id, role: "user", message: userMessage.message }) });
+    } catch (err) { console.error(err); }
 
     try {
-      const data = await apiFetch("/api/ai/chat", {
-        method: "POST",
-        body: JSON.stringify({ message: userMessage.message, userRole: user.role, userName: user.full_name })
-      });
+      const data = await apiFetch("/api/ai/chat", { method: "POST", body: JSON.stringify({ message: userMessage.message, userRole: user.role, userName: user.full_name }) });
       const aiResponse = { role: "ai", message: data.reply };
       setAiChat((prev) => [...prev, aiResponse]);
       try {
-        await apiFetch("/api/student/save-chat", {
-          method: "POST",
-          body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message })
-        });
-      } catch (err) { console.error("Failed to save AI chat:", err); }
+        await apiFetch("/api/student/save-chat", { method: "POST", body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message }) });
+      } catch (err) { console.error(err); }
     } catch (err) { alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message); }
   };
 
@@ -295,10 +284,7 @@ function App() {
   const handleRegisterStudent = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-student", { 
-        method: "POST", 
-        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear }) 
-      });
+      await apiFetch("/api/register-student", { method: "POST", body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear }) });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
       setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setStudentYear(""); setActiveForm("");
     } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
@@ -326,7 +312,7 @@ function App() {
     try {
       const data = await apiFetch(`/api/student-grades?dept_id=${user.dept_id}`);
       setGradesList(data.grades || []);
-    } catch (err) { console.error("Failed to fetch grades:", err); }
+    } catch (err) { console.error(err); }
   };
 
   const handlePostNews = async (e) => {
@@ -353,7 +339,7 @@ function App() {
     try {
       const data = await apiFetch("/api/users");
       setUsersList(data.users || []);
-    } catch (err) { console.error("Failed to fetch users:", err); }
+    } catch (err) { console.error(err); }
   };
 
   const handleDeleteUser = async (userId) => {
@@ -365,7 +351,6 @@ function App() {
     } catch (err) { alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message); }
   };
 
-  // --- EXAM FUNCTIONS ---
   const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
@@ -384,20 +369,18 @@ function App() {
   const handleStartExam = async (e) => {
     e.preventDefault();
     try {
-      const data = await apiFetch("/api/student/start-exam", {
-        method: "POST",
-        body: JSON.stringify({ student_id: user.institution_id, course_code: verifyCourse, verification_code: verifyCode }),
-      });
+      const data = await apiFetch("/api/student/start-exam", { method: "POST", body: JSON.stringify({ student_id: user.institution_id, course_code: verifyCourse, verification_code: verifyCode }) });
       if (data.success) {
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
+        setCurrentQuestionIndex(0);
+        setTabSwitchCount(0); // Tab switch ቆጣሪን መጀመሪያ ላይ ማስጀመር
         setActiveForm("takeExam");
       }
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
   const handleSubmitExam = async () => {
-    if (!window.confirm("ፈተናውን ጨርሰዋል? ማስገባት እንደሚፈልጉ እርግጠኛ ነዎት?")) return;
     try {
       await apiFetch("/api/student/submit-exam", {
         method: "POST",
@@ -408,7 +391,6 @@ function App() {
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
-  // --- GRADE FUNCTIONS ---
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
       const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}`);
@@ -425,15 +407,11 @@ function App() {
 
   const handleAddGrade = async (studentId) => {
     try {
-      await apiFetch("/api/teacher/add-grade", {
-        method: "POST",
-        body: JSON.stringify({ student_id: studentId, course_code: gradeCourseCode, mid: gradeMid, assignment: gradeAssignment, final: gradeFinal }),
-      });
+      await apiFetch("/api/teacher/add-grade", { method: "POST", body: JSON.stringify({ student_id: studentId, course_code: gradeCourseCode, mid: gradeMid, assignment: gradeAssignment, final: gradeFinal }) });
       alert("ውጤት በተሳካ ሁኔታ ተመዝግቧል!");
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
-  // --- NEW FUNCTIONS FOR EXAM RESULTS ---
   const fetchTeacherExams = async () => {
     try {
       const data = await apiFetch(`/api/teacher/my-exams?teacher_id=${user.institution_id}`);
@@ -478,7 +456,6 @@ function App() {
               {!user && <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>}
             </div>
           </section>
-
           <section className="gallery-section">
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
@@ -500,7 +477,6 @@ function App() {
               </div>
             </div>
           </section>
-
           <section className="info-section">
             <div className="info-card">
               <h3>First International Conference</h3>
@@ -520,7 +496,6 @@ function App() {
             <h1>About Injibara University</h1>
             <p>Discover our history, our mission, and how we are integrating Artificial Intelligence to serve our community better.</p>
           </div>
-          
           <div className="about-grid">
             <div className="about-card">
               <div className="about-icon">🏫</div>
@@ -531,7 +506,6 @@ function App() {
                 With a beautiful green campus, modern facilities, and a dedication to exploring creative potentials, INU is shaping the future leaders of Ethiopia.
               </p>
             </div>
-
             <div className="about-card">
               <div className="about-icon">🤖</div>
               <h2>AI-Powered Chatbot</h2>
@@ -541,7 +515,6 @@ function App() {
                 It also integrates with Telegram, allowing you to check your grades (Mid, Assignment, Final) and access campus services directly from your phone.
               </p>
             </div>
-
             <div className="about-card">
               <div className="about-icon">🎯</div>
               <h2>Our Mission</h2>
@@ -550,7 +523,6 @@ function App() {
                 We strive to create a conducive learning environment that empowers students to reach their full potential.
               </p>
             </div>
-
             <div className="about-card">
               <div className="about-icon">👁️</div>
               <h2>Our Vision</h2>
@@ -571,7 +543,6 @@ function App() {
               <h3 className="welcome-text">WELCOME</h3>
               <p className="sub-welcome-text">እንጅባራ ዩኒቨርሲቲ</p>
             </div>
-
             <form onSubmit={handleLogin} className="dark-form">
               {error && <div className="error-text-dark">{error}</div>}
               <div className="form-group-dark">
@@ -667,7 +638,6 @@ function App() {
                   <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
                   <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>ቻት አጽዳ</button>
                 </div>
-                
                 <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '20px', padding: '15px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
                   {aiChat.map((msg, i) => (
                     <div key={i} style={{ marginBottom: '15px', textAlign: msg.role === 'user' ? 'right' : 'left' }}>
@@ -677,10 +647,8 @@ function App() {
                     </div>
                   ))}
                 </div>
-                
                 <form onSubmit={handleAskAI} className="admin-form">
-                  <textarea placeholder="ጥያቄህን ጻፍ..." value={aiQuestion} onChange={handleTextareaChange} required rows={1}
-                    style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }} />
+                  <textarea placeholder="ጥያቄህን ጻፍ..." value={aiQuestion} onChange={handleTextareaChange} required rows={1} style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }} />
                   <button type="submit" className="btn-admin" style={{ marginTop: '10px' }}>ላክ</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
                 </form>
@@ -1014,25 +982,54 @@ function App() {
 
             {activeForm === "takeExam" && activeExam && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <h3 style={{ color: '#facc15' }}>ፈተና: {activeExam.course_code}</h3>
                   <h3 style={{ color: '#dc2626' }}>⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</h3>
                 </div>
                 
-                <div style={{ marginTop: '20px' }}>
-                  {activeExam.questions.map((q, index) => (
-                    <div key={index} style={{ marginBottom: '20px', background: 'rgba(255,255,255,0.05)', padding: '15px', borderRadius: '8px' }}>
-                      <p style={{ color: '#38bdf8', fontWeight: 'bold' }}>{index + 1}. {q}</p>
-                      <textarea 
-                        placeholder="መልስህን እዚህ ጻፍ..." 
-                        style={{ width: '100%', marginTop: '10px', padding: '10px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px' }}
-                        onChange={(e) => setStudentAnswers({ ...studentAnswers, [index]: e.target.value })}
-                      />
-                    </div>
-                  ))}
+                <div style={{ marginTop: '20px', padding: '20px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                  <p style={{ color: '#38bdf8', fontWeight: 'bold', marginBottom: '15px' }}>
+                    ጥያቄ {currentQuestionIndex + 1} ከ {activeExam.questions.length}
+                  </p>
+                  <p style={{ color: '#fff', fontSize: '18px', marginBottom: '20px' }}>
+                    {activeExam.questions[currentQuestionIndex]}
+                  </p>
+                  <textarea 
+                    placeholder="መልስህን እዚህ ጻፍ..." 
+                    value={studentAnswers[currentQuestionIndex] || ""}
+                    onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                    style={{ width: '100%', padding: '15px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px', minHeight: '100px' }}
+                  />
                 </div>
 
-                <button type="button" className="btn-admin" onClick={handleSubmitExam} style={{ marginTop: '20px' }}>ፈተናውን ጨርስ እና አስገባ</button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+                  <button 
+                    type="button" 
+                    className="btn-admin" 
+                    onClick={() => setCurrentQuestionIndex(prev => prev - 1)} 
+                    disabled={currentQuestionIndex === 0}
+                  >
+                    Back
+                  </button>
+
+                  {currentQuestionIndex < activeExam.questions.length - 1 ? (
+                    <button 
+                      type="button" 
+                      className="btn-admin" 
+                      onClick={() => setCurrentQuestionIndex(prev => prev + 1)}
+                    >
+                      Next
+                    </button>
+                  ) : (
+                    <button 
+                      type="button" 
+                      className="btn-admin" 
+                      onClick={handleSubmitExam}
+                    >
+                      ጨርስ እና አስገባ
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1044,7 +1041,6 @@ function App() {
               </div>
             )}
 
-            {/* --- UPDATED UI FOR TEACHER: View Students by Batch (Batch + Semester) --- */}
             {activeForm === "viewStudentsByBatch" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Students by Batch</h3>
@@ -1093,7 +1089,6 @@ function App() {
               </div>
             )}
 
-            {/* --- UPDATED UI FOR TEACHER: Add/Manage Grades (Batch + Semester) --- */}
             {activeForm === "addGrades" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Add/Manage Grades</h3>
@@ -1148,7 +1143,6 @@ function App() {
               </div>
             )}
 
-            {/* --- NEW UI FOR TEACHER: View Exam Results --- */}
             {activeForm === "viewExamResults" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Exam Results</h3>
@@ -1185,7 +1179,6 @@ function App() {
               </div>
             )}
 
-            {/* --- NEW UI FOR STUDENT: View My Grades --- */}
             {activeForm === "viewMyGrades" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>My Grades</h3>
