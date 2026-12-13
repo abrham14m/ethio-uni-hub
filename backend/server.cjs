@@ -791,6 +791,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with comprehensive INU knowledge base
+
+
+
+// AI Chat endpoint with comprehensive INU knowledge base
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question, history } = req.body;
