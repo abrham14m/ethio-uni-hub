@@ -241,26 +241,6 @@ app.post("/api/student/start-exam", async (req, res) => {
     res.status(500).json({ error: "Database error: " + err.message });
   }
 });
-    
-    const studentBatch = users[0].batch;
-    const studentSemester = users[0].semester || 'Semester 1';
-
-    const [rows] = await pool.query(
-      `SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ? AND (semester = ? OR semester IS NULL OR semester = '')`,
-      [course_code, verification_code, studentBatch, studentSemester]
-    );
-
-    if (rows.length > 0) {
-      const examData = rows[0];
-      examData.questions = JSON.parse(examData.questions);
-      res.json({ success: true, exam: examData });
-    } else {
-      res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
-    }
-  } catch (err) {
-    res.status(500).json({ error: "Failed to start exam." });
-  }
-});
 
 // 11. ተማሪው መልሱን አስገብቶ እንዲያልቅ
 app.post("/api/student/submit-exam", async (req, res) => {
