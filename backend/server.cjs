@@ -437,6 +437,74 @@ app.post("/api/student/submit-exam", async (req, res) => {
 // ===============================================
 
 // ሰርቨር ማስጀመር
+
+// ================= EXAM SYSTEM =================
+
+app.post("/api/teacher/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
+    
+    if (!course_code || !verification_code || !questions || questions.length === 0) {
+      return res.status(400).json({ error: "Missing required fields or questions." });
+    }
+
+    await pool.query(
+      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
+      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
+    );
+    
+    res.json({ message: "Exam created successfully!" });
+  } catch (err) {
+    console.error("Create exam error:", err);
+    res.status(500).json({ error: "Database error: " + err.message });
+  }
+});
+
+app.post("/api/student/start-exam", async (req, res) => {
+  try {
+    const { student_id, course_code, verification_code } = req.body;
+    
+    const [users] = await pool.query("SELECT batch FROM users WHERE institution_id = ?", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+    
+    const studentBatch = users[0].batch;
+
+    const [rows] = await pool.query(
+      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ?",
+      [course_code, verification_code, studentBatch]
+    );
+
+    if (rows.length > 0) {
+      const examData = rows[0];
+      examData.questions = JSON.parse(examData.questions);
+      res.json({ success: true, exam: examData });
+    } else {
+      res.status(401).json({ success: false, error: "Invalid code or batch mismatch." });
+    }
+  } catch (err) {
+    console.error("Start exam error:", err);
+    res.status(500).json({ error: "Failed to start exam." });
+  }
+});
+
+app.post("/api/student/submit-exam", async (req, res) => {
+  try {
+    const { student_id, exam_id, answers } = req.body;
+    
+    await pool.query(
+      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
+      [student_id, exam_id, JSON.stringify(answers)]
+    );
+    res.json({ message: "Exam submitted successfully!" });
+  } catch (err) {
+    console.error("Submit exam error:", err);
+    res.status(500).json({ error: "Failed to submit exam." });
+  }
+});
+
+// ===============================================
+
+// ሰርቨር ማስጀመር
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
