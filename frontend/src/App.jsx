@@ -44,6 +44,7 @@ function App() {
   const [studentPassword, setStudentPassword] = useState("");
   const [studentBatch, setStudentBatch] = useState("");
   const [studentSemester, setStudentSemester] = useState("");
+  const [studentYear, setStudentYear] = useState(""); // ✅ አዲስ የተጨመረ
 
   const [courseCode, setCourseCode] = useState("");
   const [courseName, setCourseName] = useState("");
@@ -69,6 +70,7 @@ function App() {
   const [examCode, setExamCode] = useState("");
   const [examCourse, setExamCourse] = useState("");
   const [examBatch, setExamBatch] = useState("");
+  const [examSemester, setExamSemester] = useState(""); // ✅ አዲስ የተጨመረ
   const [examDuration, setExamDuration] = useState(30);
   const [examQuestionsText, setExamQuestionsText] = useState("");
   
@@ -321,10 +323,18 @@ function App() {
     try {
       await apiFetch("/api/register-student", {
         method: "POST",
-        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester }),
+        body: JSON.stringify({ 
+          student_name: studentName, 
+          student_id: studentId, 
+          password: studentPassword, 
+          dept_id: user.dept_id, 
+          batch: studentBatch, 
+          semester: studentSemester,
+          year: studentYear // ✅ አዲስ የተጨመረ
+        }),
       });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
-      setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setActiveForm("");
+      setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setStudentYear(""); setActiveForm("");
     } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
@@ -409,7 +419,7 @@ function App() {
   };
 
   // --- EXAM FUNCTIONS ---
-              const handleCreateExam = async (e) => {
+  const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
       const questionsArray = examQuestionsText
@@ -426,12 +436,13 @@ function App() {
           verification_code: examCode, 
           teacher_id: user.institution_id,
           batch: examBatch,
+          semester: examSemester, // ✅ አዲስ የተጨመረ
           duration: Number(examDuration),
           questions: questionsArray
         }),
       });
       alert("ፈተናው በተካካ ሁኔታ ተፈጥሯል!");
-      setExamCode(""); setExamCourse(""); setExamBatch(""); setExamQuestionsText(""); setActiveForm("");
+      setExamCode(""); setExamCourse(""); setExamBatch(""); setExamSemester(""); setExamQuestionsText(""); setActiveForm("");
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
@@ -828,8 +839,16 @@ function App() {
                   </select>
                   <select value={studentSemester} onChange={(e) => setStudentSemester(e.target.value)} required>
                     <option value="">Select Semester</option>
-                    <option value="1">Semester 1</option>
-                    <option value="2">Semester 2</option>
+                    <option value="Semester 1">Semester 1</option>
+                    <option value="Semester 2">Semester 2</option>
+                  </select>
+                  <select value={studentYear} onChange={(e) => setStudentYear(e.target.value)} required>
+                    <option value="">Select Year</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                    <option value="5th Year">5th Year</option>
                   </select>
                   <button type="submit" className="btn-admin">Register Student</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
@@ -1005,7 +1024,7 @@ function App() {
               </div>
             )}
 
-                        {activeForm === "createExam" && (
+            {activeForm === "createExam" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
                 <p style={{ color: '#94a3b8', fontSize: '13px', marginBottom: '15px' }}>
@@ -1025,6 +1044,11 @@ function App() {
                     <option value="Batch 5">Batch 5</option>
                     <option value="Batch 6">Batch 6</option>
                     <option value="Batch 7">Batch 7</option>
+                  </select>
+                  <select value={examSemester} onChange={(e) => setExamSemester(e.target.value)} required>
+                    <option value="">Select Semester</option>
+                    <option value="Semester 1">Semester 1</option>
+                    <option value="Semester 2">Semester 2</option>
                   </select>
                   <input type="number" placeholder="Duration (in minutes)" value={examDuration} onChange={(e) => setExamDuration(e.target.value)} required />
                   <textarea 

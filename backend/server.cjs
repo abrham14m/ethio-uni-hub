@@ -163,16 +163,16 @@ app.post("/api/register-teacher", async (req, res) => {
   }
 });
 
-// 9. HEAD - ተማሪ መመዝገቢያ (Semester እና Batch ጨምሮ)
+// 9. HEAD - ተማሪ መመዝገቢያ (Semester እና Year ጨምሮ)
 app.post("/api/register-student", async (req, res) => {
   try {
-    const { student_name, student_id, password, dept_id, batch, semester } = req.body;
+    const { student_name, student_id, password, dept_id, batch, semester, year } = req.body;
     const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [student_id]);
     if (existing.length > 0) return res.status(400).json({ error: "This ID is already registered." });
 
     await pool.query(
-      "INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?)",
-      [student_id, student_name, dept_id, batch, semester, password]
+      "INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, year, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?, ?)",
+      [student_id, student_name, dept_id, batch, semester, year, password]
     );
     res.json({ message: "Student registered successfully!" });
   } catch (err) {
@@ -222,18 +222,18 @@ app.post("/api/assign-course", async (req, res) => {
 
 // ================= EXAM SYSTEM =================
 
-// 12. መምህሩ ፈተና እንዲፈጥር
+// 12. መምህሩ ፈተና እንዲፈጥር (Semester ጨምሮ)
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
-    const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
+    const { course_code, verification_code, teacher_id, batch, semester, duration, questions } = req.body;
     
     if (!course_code || !verification_code || !questions || questions.length === 0) {
       return res.status(400).json({ error: "Missing required fields or questions." });
     }
 
     await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
+      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, semester, duration, questions) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [course_code, verification_code, teacher_id, batch, semester, Number(duration), JSON.stringify(questions)]
     );
     
     res.json({ message: "Exam created successfully!" });
@@ -243,19 +243,20 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-// 13. ተማሪው ፈተናውን እንዲከፍት
+// 13. ተማሪው ፈተናውን እንዲከፍት (Batch እና Semester አጣርቶ)
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
     
-    const [users] = await pool.query("SELECT batch FROM users WHERE institution_id = ?", [student_id]);
+    const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ?", [student_id]);
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
     
     const studentBatch = users[0].batch;
+    const studentSemester = users[0].semester;
 
     const [rows] = await pool.query(
-      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ?",
-      [course_code, verification_code, studentBatch]
+      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ? AND semester = ?",
+      [course_code, verification_code, studentBatch, studentSemester]
     );
 
     if (rows.length > 0) {
@@ -263,7 +264,7 @@ app.post("/api/student/start-exam", async (req, res) => {
       examData.questions = JSON.parse(examData.questions);
       res.json({ success: true, exam: examData });
     } else {
-      res.status(401).json({ success: false, error: "Invalid code or batch mismatch." });
+      res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
     }
   } catch (err) {
     console.error("Start exam error:", err);
