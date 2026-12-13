@@ -750,6 +750,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint (No URL Context - Direct Info)
+
+
+
+// AI Chat endpoint with Google Search Grounding
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -758,23 +762,16 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // መረጃውን በቀጥታ በፕሮምፕቱ ውስጥ አካትት (ያለ URL Context)
+    // የ Google Search Grounding መሳሪያን በመጠቀም ሞዴሉ በራሱ ፈልጎ እንዲያመጣ
     const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Here are some important facts you MUST use to answer questions: " +
-      "1. The current President of Injibara University is Dr. Gardachew Worku (PhD). " +
-      "2. The current Student Union President (2019 EC) is Werku Endashaw. " +
-      "3. The university is located in Injibara, Awi Zone, Amhara Region, Ethiopia. " +
-      "4. It was established in 2015 EC. " +
-      "5. The official website is https://www.inu.edu.et/ " +
-      "6. The official Facebook is https://www.facebook.com/Injiuni " +
-      "7. The official Telegram is https://t.me/injiuniversity " +
-      "If the user asks about these specific topics, use the facts above to answer. " +
-      "If the question is not covered by these facts, say you don't have that specific information. " +
+      "Search for accurate and up-to-date information about Injibara University from the web, especially from its official website (https://www.inu.edu.et/), official Facebook page, and official Telegram channel. " +
+      "Answer the following question based on your search results. " +
+      "If you cannot find a reliable answer, say you don't have that specific information. " +
       "Question: " + question;
 
     const body = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }]
-      // የ URL Context መሳሪያ አልተካተተም
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }]  // <-- የ Google Search Grounding መሳሪያ
     };
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
