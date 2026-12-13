@@ -54,24 +54,28 @@ app.post("/api/ai/chat", async (req, res) => {
       return res.status(500).json({ error: "Gemini API key is missing." });
     }
 
-    // Fetch some DB context to feed the AI
+    // Fetch DB context (Colleges, Departments, and News)
     let dbContext = "";
     try {
       const [colleges] = await pool.query("SELECT college_name FROM colleges");
       const [departments] = await pool.query("SELECT dept_name FROM departments");
       
+      // Fetch latest news
+      const [news] = await pool.query("SELECT title, content, created_at FROM news ORDER BY created_at DESC LIMIT 5");
+      
       dbContext = `
         Current University Data:
-        - Number of Colleges: ${colleges.length}
-        - Colleges: ${colleges.map(c => c.college_name).join(", ")}
-        - Number of Departments: ${departments.length}
-        - Departments: ${departments.map(d => d.dept_name).join(", ")}
+        - Colleges: ${colleges.length > 0 ? colleges.map(c => c.college_name).join(", ") : "None"}
+        - Departments: ${departments.length > 0 ? departments.map(d => d.dept_name).join(", ") : "None"}
+        
+        Latest University News/Announcements:
+        ${news.length > 0 ? news.map(n => `Title: ${n.title} | Content: ${n.content}`).join("\n") : "No news posted yet."}
       `;
     } catch (dbErr) {
       console.error("Could not fetch DB context:", dbErr);
     }
 
-    // System prompt to give AI knowledge about INU
+    // System prompt to give AI knowledge about INU and DB
     const systemPrompt = `
       You are the official AI Assistant for Injibara University (INU). 
       About INU: Injibara University is a public university in Injibara, Awi Zone, Amhara Region, Ethiopia. Established in 2015.
@@ -82,6 +86,7 @@ app.post("/api/ai/chat", async (req, res) => {
       Instructions:
       - Answer clearly and accurately.
       - If the user is an Admin, Dean, or Head, provide them with administrative help based on the data provided.
+      - If the user asks about news, announcements, or recent events, read from the "Latest University News/Announcements" section above and summarize it for them.
       - Keep your answers professional and helpful.
     `;
 
