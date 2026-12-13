@@ -63,7 +63,11 @@ function App() {
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [profilePassword, setProfilePassword] = useState("");
 
-  const [usersList, setUsersList] = useState([]);
+    const [examCode, setExamCode] = useState("");
+  const [examCourse, setExamCourse] = useState("");
+  const [examVerifyCode, setExamVerifyCode] = useState("");
+
+const [usersList, setUsersList] = useState([]);
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -384,6 +388,32 @@ function App() {
     }
   };
 
+  const handleCreateExam = async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/teacher/create-exam", {
+        method: "POST",
+        body: JSON.stringify({ course_code: examCourse, verification_code: examCode, teacher_id: user.institution_id }),
+      });
+      alert("የፈተና ቁጥር በተሳካ ሁኔታ ተፈጥሯል!");
+      setExamCode(""); setExamCourse(""); setActiveForm("");
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  const handleVerifyExam = async (e) => {
+    e.preventDefault();
+    try {
+      const data = await apiFetch("/api/student/verify-exam", {
+        method: "POST",
+        body: JSON.stringify({ student_id: user.institution_id, course_code: examCourse, verification_code: examVerifyCode }),
+      });
+      if (data.success) {
+        alert("በተሳካ ሁኔታ ተረጋግጧል! ፈተናው እየተጀመረ ነው...");
+        setActiveForm(""); 
+      }
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
   return (
     <div>
       <nav className="navbar">
@@ -609,13 +639,14 @@ function App() {
                     <>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("teacherStudents"); fetchTeacherStudents(user.institution_id); }}>My Students</button>
                       <button className="dash-action-btn" onClick={() => alert("Manage Grades")}>Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("createExam")}>Create Exam</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
                   {user.role === "student" && (
                     <>
                       <button className="dash-action-btn" onClick={() => setActiveForm("aiChat")}>AI ረዳት</button>
-                      <button className="dash-action-btn" onClick={() => alert("Online Exam")}>Online Exam</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("examVerification")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => alert("Score / Grade")}>Score / Grade</button>
                       <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
                     </>
@@ -923,6 +954,34 @@ function App() {
                   </tbody>
                 </table>
                 <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            
+            {activeForm === "examVerification" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>የፈተና ማረጋገጫ</h3>
+                <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '15px' }}>
+                  እባክህ መምህሩ የሰጠህን የኮርስ ኮድ እና የፈተና ቁጥር አስገባ።
+                </p>
+                <form onSubmit={handleVerifyExam} className="admin-form">
+                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
+                  <input type="text" placeholder="Verification Code" value={examVerifyCode} onChange={(e) => setExamVerifyCode(e.target.value)} required />
+                  <button type="submit" className="btn-admin">ፈተና ጀምር</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
+                </form>
+              </div>
+            )}
+
+            {activeForm === "createExam" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
+                <form onSubmit={handleCreateExam} className="admin-form">
+                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
+                  <input type="text" placeholder="Verification Code (e.g. 123456)" value={examCode} onChange={(e) => setExamCode(e.target.value)} required />
+                  <button type="submit" className="btn-admin">Generate Exam</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
               </div>
             )}
 

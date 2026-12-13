@@ -530,6 +530,54 @@ pool.query("ALTER TABLE news MODIFY title TEXT")
   .then(() => console.log("✅ Database title column updated to TEXT"))
   .catch(err => console.log("⚠️ DB Notice:", err.message));
 
+
+// መምህሩ የፈተና ቁጥር እንዲፈጥር የሚያግዝ አድራሻ
+app.post("/api/teacher/create-exam", async (req, res) => {
+  try {
+    const { course_code, verification_code, teacher_id } = req.body;
+    
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS exams (
+        exam_id INT AUTO_INCREMENT PRIMARY KEY,
+        course_code VARCHAR(50) NOT NULL,
+        verification_code VARCHAR(20) NOT NULL,
+        teacher_id VARCHAR(50) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await pool.query(
+      "INSERT INTO exams (course_code, verification_code, teacher_id) VALUES (?, ?, ?)",
+      [course_code, verification_code, teacher_id]
+    );
+    res.json({ message: "Exam created successfully!" });
+  } catch (err) {
+    console.error("Create exam error:", err);
+    res.status(500).json({ error: "Failed to create exam." });
+  }
+});
+
+// ተማሪው የፈተና ቁጥሩን አረጋግጦ እንዲገባ የሚያግዝ አድራሻ
+app.post("/api/student/verify-exam", async (req, res) => {
+  try {
+    const { student_id, course_code, verification_code } = req.body;
+
+    const [rows] = await pool.query(
+      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ?",
+      [course_code, verification_code]
+    );
+
+    if (rows.length > 0) {
+      res.json({ success: true, message: "Verification successful! Starting exam..." });
+    } else {
+      res.status(401).json({ success: false, error: "Invalid verification code or course code." });
+    }
+  } catch (err) {
+    console.error("Verify exam error:", err);
+    res.status(500).json({ error: "Failed to verify exam." });
+  }
+});
+
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log('Server running on port ' + PORT);
 });
