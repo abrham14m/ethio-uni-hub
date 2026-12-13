@@ -78,7 +78,7 @@ app.post("/api/ai/chat", async (req, res) => {
   }
 });
 
-// 4. Chat History
+// 4-7: Chat & News Endpoints
 app.post("/api/student/save-chat", async (req, res) => {
   try {
     const { student_id, role, message } = req.body;
@@ -101,7 +101,6 @@ app.delete("/api/student/chat-history", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to clear chat." }); }
 });
 
-// 5. News
 app.post("/api/post-news", async (req, res) => {
   try {
     const { title, content, author } = req.body;
@@ -118,7 +117,7 @@ app.get("/api/news", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch news." }); }
 });
 
-// 6. Registration (Teacher, Student, Course)
+// 8-11: Registration Endpoints
 app.post("/api/register-teacher", async (req, res) => {
   try {
     const { teacher_name, teacher_id, password, dept_id } = req.body;
@@ -151,7 +150,7 @@ app.post("/api/assign-course", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to assign course." }); }
 });
 
-// 7. Get Colleges & Departments & Courses
+// 12-15: Get Data
 app.get("/api/colleges", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT * FROM colleges");
@@ -173,28 +172,33 @@ app.get("/api/courses-list", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch courses." }); }
 });
 
+app.get("/api/users", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
+    res.json({ users: rows });
+  } catch (err) { res.status(500).json({ error: "Failed to fetch users." }); }
+});
+
+app.delete("/api/users/:id", async (req, res) => {
+  try {
+    await pool.query("DELETE FROM users WHERE user_id = ?", [req.params.id]);
+    res.json({ message: "User deleted!" });
+  } catch (err) { res.status(500).json({ error: "Failed to delete user." }); }
+});
+
 // ================= EXAM SYSTEM =================
 
-// 8. መምህሩ በBatch እና Semester የተማሪዎችን ዝርዝር ማየት
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
     const { batch, semester } = req.query;
     let query = "SELECT user_id, full_name, institution_id, batch, semester FROM users WHERE role = 'student' AND batch = ?";
     let params = [batch];
-
-    if (semester) {
-      query += " AND semester = ?";
-      params.push(semester);
-    }
-
+    if (semester) { query += " AND semester = ?"; params.push(semester); }
     const [rows] = await pool.query(query, params);
     res.json({ students: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch students." });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to fetch students." }); }
 });
 
-// 9. መምህሩ ፈተና እንዲፈጥር
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
     const { course_code, verification_code, teacher_id, batch, semester, duration, questions } = req.body;
@@ -205,27 +209,20 @@ app.post("/api/teacher/create-exam", async (req, res) => {
       [course_code, verification_code, teacher_id, batch, semester, Number(duration), JSON.stringify(questions)]
     );
     res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
+  } catch (err) { res.status(500).json({ error: "Database error: " + err.message }); }
 });
 
-// 10. ተማሪው ፈተናውን እንዲከፍት
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
-    
     const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ?", [student_id]);
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
     
     const studentBatch = users[0].batch;
     const studentSemester = users[0].semester || 'Semester 1';
 
-    // የኮርስ ኮድ አጻጻፍ (Case Sensitivity) ሳይለይ እንዲፈልግ
     const [rows] = await pool.query(
-      `SELECT * FROM exams 
-       WHERE LOWER(course_code) = LOWER(?) AND verification_code = ? AND batch = ? 
-       AND (semester = ? OR semester IS NULL OR semester = '')`,
+      `SELECT * FROM exams WHERE LOWER(course_code) = LOWER(?) AND verification_code = ? AND batch = ? AND (semester = ? OR semester IS NULL OR semester = '')`,
       [course_code, verification_code, studentBatch, studentSemester]
     );
 
@@ -236,24 +233,17 @@ app.post("/api/student/start-exam", async (req, res) => {
     } else {
       res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
     }
-  } catch (err) {
-    console.error("Start exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to start exam." }); }
 });
 
-// 11. ተማሪው መልሱን አስገብቶ እንዲያልቅ
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
     await pool.query("INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)", [student_id, exam_id, JSON.stringify(answers)]);
     res.json({ message: "Exam submitted successfully!" });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to submit exam." });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to submit exam." }); }
 });
 
-// 12. ውጤት ማስገባት (መምህር)
 app.post("/api/teacher/add-grade", async (req, res) => {
   try {
     const { student_id, course_code, mid, assignment, final } = req.body;
@@ -264,76 +254,37 @@ app.post("/api/teacher/add-grade", async (req, res) => {
     } else {
       await pool.query("INSERT INTO grades (student_id, course_code, mid, assignment, final) VALUES (?, ?, ?, ?, ?)", [student_id, course_code, mid, assignment, final]);
     }
-    res.json({ message: "Grade added/updated successfully!" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to add grade." });
-  }
+    res.json({ message: "Grade added!" });
+  } catch (err) { res.status(500).json({ error: "Failed to add grade." }); }
 });
 
-// 13. ተማሪው የራሱን ውጤት ማየት
 app.get("/api/student/grades", async (req, res) => {
   try {
     const { student_id } = req.query;
     const [rows] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
     res.json({ grades: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch grades." });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
 });
 
-// 14. የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
 app.get("/api/teacher/exam-results", async (req, res) => {
   try {
     const { exam_id } = req.query;
     const [rows] = await pool.query(
-      `SELECT er.student_id, u.full_name, er.answers, er.submitted_at 
-       FROM exam_results er 
-       JOIN users u ON er.student_id = u.institution_id 
-       WHERE er.exam_id = ?`,
+      `SELECT er.student_id, u.full_name, er.answers, er.submitted_at FROM exam_results er JOIN users u ON er.student_id = u.institution_id WHERE er.exam_id = ?`,
       [exam_id]
     );
     res.json({ results: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch exam results." });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to fetch exam results." }); }
 });
 
-// 15. ሁሉንም ፈተናዎች ማየት (ለመምህር)
 app.get("/api/teacher/my-exams", async (req, res) => {
   try {
     const { teacher_id } = req.query;
-    const [rows] = await pool.query(
-      "SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC",
-      [teacher_id]
-    );
+    const [rows] = await pool.query("SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC", [teacher_id]);
     res.json({ exams: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch exams." });
-  }
+  } catch (err) { res.status(500).json({ error: "Failed to fetch exams." }); }
 });
 
-// 16. የተጠቃሚዎች ዝርዝር ማየት
-app.get("/api/users", async (req, res) => {
-  try {
-    const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
-    res.json({ users: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch users." });
-  }
-});
-
-// 17. ተጠቃሚ ማጥፋት
-app.delete("/api/users/:id", async (req, res) => {
-  try {
-    await pool.query("DELETE FROM users WHERE user_id = ?", [req.params.id]);
-    res.json({ message: "User deleted successfully!" });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to delete user." });
-  }
-});
-
-// ሰርቨር ማስጀመር
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

@@ -3,7 +3,6 @@ import { apiFetch } from "./api";
 import "./App.css";
 
 function App() {
-  // --- States ---
   const [page, setPage] = useState("home");
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -85,7 +84,6 @@ function App() {
   const [selectedExamForResults, setSelectedExamForResults] = useState("");
   const [examResults, setExamResults] = useState([]);
 
-  // --- Use Effects ---
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
     const token = localStorage.getItem("ethio_uni_token");
@@ -102,7 +100,7 @@ function App() {
     }
   }, []);
 
-  // Timer እና Tab Switch ቁጥጥር
+  // Timer & Tab Switch
   useEffect(() => {
     let timer;
     if (activeForm === "takeExam" && timeLeft > 0) {
@@ -374,7 +372,7 @@ function App() {
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
         setCurrentQuestionIndex(0);
-        setTabSwitchCount(0); // Tab switch ቆጣሪን መጀመሪያ ላይ ማስጀመር
+        setTabSwitchCount(0);
         setActiveForm("takeExam");
       }
     } catch (err) { alert("ስህተት: " + err.message); }
