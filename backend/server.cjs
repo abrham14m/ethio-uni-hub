@@ -531,25 +531,33 @@ pool.query("ALTER TABLE news MODIFY title TEXT")
   .catch(err => console.log("⚠️ DB Notice:", err.message));
 
 
-// መምህሩ የፈተና ቁጥር እንዲፈጥር የሚያግዝ አድራሻ
+
+// ================= EXAM SYSTEM (TEACHER & STUDENT) =================
+
+// 1. መምህሩ ፈተና እንዲፈጥር
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
-    const { course_code, verification_code, teacher_id } = req.body;
+    const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
     
+    // ሰንጠረዥ መፍጠር (ከሌለ)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS exams (
         exam_id INT AUTO_INCREMENT PRIMARY KEY,
         course_code VARCHAR(50) NOT NULL,
         verification_code VARCHAR(20) NOT NULL,
         teacher_id VARCHAR(50) NOT NULL,
+        batch VARCHAR(50) NOT NULL,
+        duration INT NOT NULL,
+        questions JSON NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
 
     await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id) VALUES (?, ?, ?)",
-      [course_code, verification_code, teacher_id]
+      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
+      [course_code, verification_code, teacher_id, batch, duration, JSON.stringify(questions)]
     );
+    
     res.json({ message: "Exam created successfully!" });
   } catch (err) {
     console.error("Create exam error:", err);
@@ -557,27 +565,62 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-// ተማሪው የፈተና ቁጥሩን አረጋግጦ እንዲገባ የሚያግዝ አድራሻ
-app.post("/api/student/verify-exam", async (req, res) => {
+// 2. ተማሪው ፈተናውን እንዲከፍት (በባች፣ ኮርስ እና ቁጥር)
+app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
+    
+    // የተማሪውን ባች ማግኘት
+    const [users] = await pool.query("SELECT batch FROM users WHERE institution_id = ?", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+    
+    const studentBatch = users[0].batch;
 
     const [rows] = await pool.query(
-      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ?",
-      [course_code, verification_code]
+      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ?",
+      [course_code, verification_code, studentBatch]
     );
 
     if (rows.length > 0) {
-      res.json({ success: true, message: "Verification successful! Starting exam..." });
+      // ጥያቄዎቹን ከ JSON ወደ Object መቀየር
+      const examData = rows[0];
+      examData.questions = JSON.parse(examData.questions);
+      res.json({ success: true, exam: examData });
     } else {
-      res.status(401).json({ success: false, error: "Invalid verification code or course code." });
+      res.status(401).json({ success: false, error: "Invalid verification code, course, or batch mismatch." });
     }
   } catch (err) {
-    console.error("Verify exam error:", err);
-    res.status(500).json({ error: "Failed to verify exam." });
+    console.error("Start exam error:", err);
+    res.status(500).json({ error: "Failed to start exam." });
   }
 });
 
-app.listen(PORT, () => {
+// 3. ተማሪው መልሱን አስገብቶ እንዲያልቅ
+app.post("/api/student/submit-exam", async (req, res) => {
+  try {
+    const { student_id, exam_id, answers } = req.body;
+    
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS exam_results (
+        result_id INT AUTO_INCREMENT PRIMARY KEY,
+        student_id VARCHAR(50) NOT NULL,
+        exam_id INT NOT NULL,
+        answers JSON NOT NULL,
+        submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await pool.query(
+      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
+      [student_id, exam_id, JSON.stringify(answers)]
+    );
+    res.json({ message: "Exam submitted successfully!" });
+  } catch (err) {
+    console.error("Submit exam error:", err);
+    res.status(500).json({ error: "Failed to submit exam." });
+  }
+});
+
+// ===================================================================app.listen(PORT, () => {
   console.log('Server running on port ' + PORT);
 });

@@ -68,6 +68,19 @@ function App() {
   const [examVerifyCode, setExamVerifyCode] = useState("");
 
 const [usersList, setUsersList] = useState([]);
+  // Exam States
+  const [examCode, setExamCode] = useState("");
+  const [examCourse, setExamCourse] = useState("");
+  const [examBatch, setExamBatch] = useState("");
+  const [examDuration, setExamDuration] = useState(30);
+  const [examQuestionsText, setExamQuestionsText] = useState("");
+  
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyCourse, setVerifyCourse] = useState("");
+  
+  const [activeExam, setActiveExam] = useState(null);
+  const [studentAnswers, setStudentAnswers] = useState({});
+  const [timeLeft, setTimeLeft] = useState(0);
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -387,6 +400,67 @@ const [usersList, setUsersList] = useState([]);
       alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message);
     }
   };
+
+  // --- EXAM FUNCTIONS ---
+  const handleCreateExam = async (e) => {
+    e.preventDefault();
+    try {
+      // ፈተናውን በ "|" በመለየት ወደ ጥያቄዎች መቀየር
+      const questionsArray = examQuestionsText.split("|").map(q => q.trim()).filter(q => q !== "");
+      if (questionsArray.length === 0) return alert("እባክህ ቢያንስ አንድ ጥያቄ አስገባ።");
+
+      await apiFetch("/api/teacher/create-exam", {
+        method: "POST",
+        body: JSON.stringify({ 
+          course_code: examCourse, 
+          verification_code: examCode, 
+          teacher_id: user.institution_id,
+          batch: examBatch,
+          duration: examDuration,
+          questions: questionsArray
+        }),
+      });
+      alert("ፈተናው በተሳካ ሁኔታ ተፈጥሯል እና ለተማሪዎች ተልኳል!");
+      setExamCode(""); setExamCourse(""); setExamBatch(""); setExamQuestionsText(""); setActiveForm("");
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  const handleStartExam = async (e) => {
+    e.preventDefault();
+    try {
+      const data = await apiFetch("/api/student/start-exam", {
+        method: "POST",
+        body: JSON.stringify({ student_id: user.institution_id, course_code: verifyCourse, verification_code: verifyCode }),
+      });
+      if (data.success) {
+        setActiveExam(data.exam);
+        setTimeLeft(data.exam.duration * 60); // በሰከንድ
+        setActiveForm("takeExam");
+      }
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  const handleSubmitExam = async () => {
+    if (!window.confirm("ፈተናውን ጨርሰዋል? ማስገባት እንደሚፈልጉ እርግጠኛ ነዎት?")) return;
+    try {
+      await apiFetch("/api/student/submit-exam", {
+        method: "POST",
+        body: JSON.stringify({ student_id: user.institution_id, exam_id: activeExam.exam_id, answers: studentAnswers }),
+      });
+      alert("ፈተናው በተሳካ ሁኔታ ጨርሷል!");
+      setActiveExam(null); setStudentAnswers({}); setActiveForm("");
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  // Timer ማስኬጃ
+  useEffect(() => {
+    if (activeForm === "takeExam" && timeLeft > 0) {
+      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    } else if (timeLeft === 0 && activeForm === "takeExam") {
+      handleSubmitExam(); // ጊዜ ሲያልቅ በራሱ እንዲያስገባ
+    }
+  }, [timeLeft, activeForm]);
 
   const handleCreateExam = async (e) => {
     e.preventDefault();
@@ -982,6 +1056,71 @@ const [usersList, setUsersList] = useState([]);
                   <button type="submit" className="btn-admin">Generate Exam</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
+              </div>
+            )}
+
+                        {activeForm === "createExam" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '600px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
+                <form onSubmit={handleCreateExam} className="admin-form">
+                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
+                  <input type="text" placeholder="Verification Code (e.g. 1234)" value={examCode} onChange={(e) => setExamCode(e.target.value)} required />
+                  <select value={examBatch} onChange={(e) => setExamBatch(e.target.value)} required>
+                    <option value="">Select Batch</option>
+                    <option value="Batch 1">Batch 1</option>
+                    <option value="Batch 2">Batch 2</option>
+                    <option value="Batch 3">Batch 3</option>
+                    <option value="Batch 4">Batch 4</option>
+                    <option value="Batch 5">Batch 5</option>
+                    <option value="Batch 6">Batch 6</option>
+                    <option value="Batch 7">Batch 7</option>
+                  </select>
+                  <input type="number" placeholder="Duration (in minutes)" value={examDuration} onChange={(e) => setExamDuration(e.target.value)} required />
+                  <textarea 
+                    placeholder="ጥያቄዎችን እዚህ ጻፍ (በ | ምልክት ለያያቸው)። ለምሳሌ፡ T/F: ፀሐይ በምስራቅ ትወጣለች? | ብዙ ምርጫ፡ 1+1 ስንት ነው? A)1 B)2 C)3" 
+                    value={examQuestionsText} onChange={(e) => setExamQuestionsText(e.target.value)} 
+                    required rows="6" style={{ width: '100%', padding: '10px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px' }}
+                  />
+                  <button type="submit" className="btn-admin">Generate & Send Exam</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
+                </form>
+              </div>
+            )}
+            {activeForm === "examVerification" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>የፈተና ማረጋገጫ</h3>
+                <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '15px' }}>
+                  እባክህ መምህሩ የሰጠህን የኮርስ ኮድ እና የፈተና ቁጥር አስገባ።
+                </p>
+                <form onSubmit={handleStartExam} className="admin-form">
+                  <input type="text" placeholder="Course Code (e.g. CS101)" value={verifyCourse} onChange={(e) => setVerifyCourse(e.target.value)} required />
+                  <input type="text" placeholder="Verification Code" value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} required />
+                  <button type="submit" className="btn-admin">ፈተና ጀምር</button>
+                  <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
+                </form>
+              </div>
+            )}
+            {activeForm === "takeExam" && activeExam && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ color: '#facc15' }}>ፈተና: {activeExam.course_code}</h3>
+                  <h3 style={{ color: '#dc2626' }}>⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</h3>
+                </div>
+                
+                <div style={{ marginTop: '20px' }}>
+                  {activeExam.questions.map((q, index) => (
+                    <div key={index} style={{ marginBottom: '20px', background: 'rgba(255,255,255,0.05)', padding: '15px', borderRadius: '8px' }}>
+                      <p style={{ color: '#38bdf8', fontWeight: 'bold' }}>{index + 1}. {q}</p>
+                      <textarea 
+                        placeholder="መልስህን እዚህ ጻፍ..." 
+                        style={{ width: '100%', marginTop: '10px', padding: '10px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px' }}
+                        onChange={(e) => setStudentAnswers({ ...studentAnswers, [index]: e.target.value })}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <button type="button" className="btn-admin" onClick={handleSubmitExam} style={{ marginTop: '20px' }}>ፈተናውን ጨርስ እና አስገባ</button>
               </div>
             )}
 
