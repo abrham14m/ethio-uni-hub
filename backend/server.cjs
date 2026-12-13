@@ -154,6 +154,32 @@ app.post("/api/teacher/create-exam", async (req, res) => {
       return res.status(400).json({ error: "Missing required fields or questions." });
     }
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS exams (
+        exam_id INT AUTO_INCREMENT PRIMARY KEY,
+        course_code VARCHAR(50) NOT NULL,
+        verification_code VARCHAR(20) NOT NULL,
+        teacher_id VARCHAR(50) NOT NULL,
+        batch VARCHAR(50) NOT NULL,
+        duration INT NOT NULL,
+        questions JSON NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await pool.query(
+      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
+      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
+    );
+    
+    res.json({ message: "Exam created successfully!" });
+  } catch (err) {
+    console.error("Create exam error:", err);
+    res.status(500).json({ error: "Database error: " + err.message });
+  }
+});
+    }
+
     // ሰንጠረዡ መኖሩን ማረጋገጥ
     await pool.query(`
       CREATE TABLE IF NOT EXISTS exams (

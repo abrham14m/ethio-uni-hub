@@ -409,10 +409,9 @@ function App() {
   };
 
   // --- EXAM FUNCTIONS ---
-    const handleCreateExam = async (e) => {
+      const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
-      // ጥያቄዎችን በአዲስ መስመር (Enter) ወይም በ | ምልክት መለየት
       const questionsArray = examQuestionsText
         .split(/[\n|]+/) 
         .map(q => q.trim())
@@ -431,7 +430,7 @@ function App() {
           questions: questionsArray
         }),
       });
-      alert("ፈተናው በተሳካ ሁኔታ ተፈጥሯል!");
+      alert("ፈተናው በተካካ ሁኔታ ተፈጥሯል!");
       setExamCode(""); setExamCourse(""); setExamBatch(""); setExamQuestionsText(""); setActiveForm("");
     } catch (err) { alert("ስህተት: " + err.message); }
   };
