@@ -43,11 +43,12 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. AI Chat (በGemini AI)
+// 3. AI Chat (በGemini AI - ትክክለኛው ሞዴል)
 app.post("/api/ai/chat", async (req, res) => {
   try {
     const { message } = req.body;
     const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
 
     if (!apiKey) {
       return res.status(500).json({ error: "Gemini API key is missing." });
@@ -55,7 +56,7 @@ app.post("/api/ai/chat", async (req, res) => {
 
     const prompt = `You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: ${message}`;
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
@@ -77,16 +78,29 @@ app.post("/api/ai/chat", async (req, res) => {
   }
 });
 
-// 4. የቻት ታሪክ ማስቀመጫ
+// 4. የቻት ታሪክ ማስቀመጫ (chat_history ሰንጠረዥ መኖሩን አረጋግጥ)
 app.post("/api/student/save-chat", async (req, res) => {
   try {
     const { student_id, role, message } = req.body;
+    
+    // ሰንጠረዡ ከሌለ ፍጠር
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS chat_history (
+        chat_id INT AUTO_INCREMENT PRIMARY KEY,
+        student_id INT NOT NULL,
+        role VARCHAR(10) NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     await pool.query(
       "INSERT INTO chat_history (student_id, role, message) VALUES (?, ?, ?)",
       [student_id, role, message]
     );
     res.json({ message: "Chat saved successfully!" });
   } catch (err) {
+    console.error("Save chat error:", err);
     res.status(500).json({ error: "Failed to save chat." });
   }
 });
@@ -95,12 +109,25 @@ app.post("/api/student/save-chat", async (req, res) => {
 app.get("/api/student/chat-history", async (req, res) => {
   try {
     const { student_id } = req.query;
+    
+    // ሰንጠረዡ ከሌለ ፍጠር
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS chat_history (
+        chat_id INT AUTO_INCREMENT PRIMARY KEY,
+        student_id INT NOT NULL,
+        role VARCHAR(10) NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     const [rows] = await pool.query(
       "SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC",
       [student_id]
     );
     res.json({ history: rows });
   } catch (err) {
+    console.error("Fetch chat history error:", err);
     res.status(500).json({ error: "Failed to fetch chat history." });
   }
 });
