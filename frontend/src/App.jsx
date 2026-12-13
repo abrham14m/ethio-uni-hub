@@ -174,18 +174,18 @@ function App() {
     setShowActions(false);
   };
 
-    const handleAskAI = async (e) => {
+      const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
 
-    const userMessage = { role: "user", text: aiQuestion };
+    const userMessage = { role: "user", message: aiQuestion };
     setAiChat([...aiChat, userMessage]);
     setAiQuestion("");
 
     try {
       await apiFetch("/api/student/save-chat", {
         method: "POST",
-        body: JSON.stringify({ student_id: user.user_id, role: "user", message: userMessage.text })
+        body: JSON.stringify({ student_id: user.user_id, role: "user", message: userMessage.message })
       });
     } catch (err) { console.error("Failed to save user chat:", err); }
 
@@ -193,22 +193,40 @@ function App() {
       const data = await apiFetch("/api/ai/chat", {
         method: "POST",
         body: JSON.stringify({ 
-          message: userMessage.text,
-          userRole: user.role,        // ✅ ሚናውን መላክ
-          userName: user.full_name    // ✅ ስሙን መላክ
+          message: userMessage.message,
+          userRole: user.role,
+          userName: user.full_name
         })
       });
-      setAiChat((prev) => [...prev, { role: "ai", text: data.reply }]);
+      
+      const aiResponse = { role: "ai", message: data.reply };
+      setAiChat((prev) => [...prev, aiResponse]);
 
       try {
         await apiFetch("/api/student/save-chat", {
           method: "POST",
-          body: JSON.stringify({ student_id: user.user_id, role: "ai", message: data.reply })
+          body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message })
         });
       } catch (err) { console.error("Failed to save AI chat:", err); }
     } catch (err) {
       alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message);
     }
+  };
+
+  const handleClearChat = async () => {
+    if (!window.confirm("ቻቱን ማጽዳት እንደሚፈልጉ እርግጠኛ ነዎት?")) return;
+    try {
+      await apiFetch(`/api/student/chat-history?student_id=${user.user_id}`, { method: "DELETE" });
+      setAiChat([]);
+    } catch (err) {
+      alert("ቻት ማጽዳት አልተቻለም: " + err.message);
+    }
+  };
+
+  const handleTextareaChange = (e) => {
+    setAiQuestion(e.target.value);
+    e.target.style.height = "auto";
+    e.target.style.height = e.target.scrollHeight + "px";
   };
 
   const handleRegisterDean = async (e) => {
@@ -606,21 +624,52 @@ function App() {
               )}
             </div>
 
-            {activeForm === "aiChat" && (
+                        {activeForm === "aiChat" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
-                <h3 style={{ color: '#facc15' }}>AI ረዳት</h3>
-                <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '20px', padding: '10px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
+                  <button 
+                    type="button" 
+                    onClick={handleClearChat} 
+                    style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}
+                  >
+                    ቻት አጽዳ
+                  </button>
+                </div>
+                
+                <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '20px', padding: '15px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
                   {aiChat.map((msg, i) => (
-                    <div key={i} style={{ marginBottom: '10px', textAlign: msg.role === 'user' ? 'right' : 'left' }}>
-                      <div style={{ display: 'inline-block', padding: '10px 15px', borderRadius: '10px', background: msg.role === 'user' ? '#0284c7' : '#1e3a5f', color: '#fff', maxWidth: '80%' }}>
-                        {msg.text}
+                    <div key={i} style={{ marginBottom: '15px', textAlign: msg.role === 'user' ? 'right' : 'left' }}>
+                      <div style={{ display: 'inline-block', padding: '10px 15px', borderRadius: '10px', background: msg.role === 'user' ? '#0284c7' : '#1e3a5f', color: '#fff', maxWidth: '85%', textAlign: 'left', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+                        {msg.message || msg.text}
                       </div>
                     </div>
                   ))}
                 </div>
+                
                 <form onSubmit={handleAskAI} className="admin-form">
-                  <input type="text" placeholder="ጥያቄህን ጻፍ..." value={aiQuestion} onChange={(e) => setAiQuestion(e.target.value)} required />
-                  <button type="submit" className="btn-admin">ላክ</button>
+                  <textarea 
+                    placeholder="ጥያቄህን ጻፍ..." 
+                    value={aiQuestion} 
+                    onChange={handleTextareaChange} 
+                    required 
+                    rows={1}
+                    style={{ 
+                      resize: 'none', 
+                      overflow: 'hidden', 
+                      minHeight: '50px', 
+                      maxHeight: '150px',
+                      width: '100%',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: '1px solid #1e3a5f',
+                      background: 'rgba(11, 31, 58, 0.8)',
+                      color: '#fff',
+                      fontSize: '15px',
+                      fontFamily: 'inherit'
+                    }}
+                  />
+                  <button type="submit" className="btn-admin" style={{ marginTop: '10px' }}>ላክ</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
                 </form>
               </div>

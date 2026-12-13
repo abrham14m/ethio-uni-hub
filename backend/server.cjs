@@ -110,12 +110,11 @@ app.post("/api/ai/chat", async (req, res) => {
     console.error("AI chat error:", err);
     res.status(500).json({ error: "AI chat failed." });
   }
-});// 4. የቻት ታሪክ ማስቀመጫ (chat_history ሰንጠረዥ መኖሩን አረጋግጥ)
+});// 4. Chat History Save
 app.post("/api/student/save-chat", async (req, res) => {
   try {
     const { student_id, role, message } = req.body;
     
-    // ሰንጠረዡ ከሌለ ፍጠር
     await pool.query(`
       CREATE TABLE IF NOT EXISTS chat_history (
         chat_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -137,34 +136,29 @@ app.post("/api/student/save-chat", async (req, res) => {
   }
 });
 
-// 5. የቻት ታሪክ ማየት
+// 5. Fetch Chat History & 5b. Clear Chat History
 app.get("/api/student/chat-history", async (req, res) => {
   try {
     const { student_id } = req.query;
-    
-    // ሰንጠረዡ ከሌለ ፍጠር
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS chat_history (
-        chat_id INT AUTO_INCREMENT PRIMARY KEY,
-        student_id INT NOT NULL,
-        role VARCHAR(10) NOT NULL,
-        message TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
     const [rows] = await pool.query(
       "SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC",
       [student_id]
     );
     res.json({ history: rows });
   } catch (err) {
-    console.error("Fetch chat history error:", err);
     res.status(500).json({ error: "Failed to fetch chat history." });
   }
 });
 
-// 6. Dean መመዝገቢያ
+app.delete("/api/student/chat-history", async (req, res) => {
+  try {
+    const { student_id } = req.query;
+    await pool.query("DELETE FROM chat_history WHERE student_id = ?", [student_id]);
+    res.json({ message: "Chat history cleared successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to clear chat history." });
+  }
+});// 6. Dean መመዝገቢያ
 app.post("/api/register-dean", async (req, res) => {
   try {
     const { dean_name, dean_id, password, college_name } = req.body;
