@@ -145,7 +145,9 @@ app.get("/api/news", async (req, res) => {
   }
 });
 
-// 8. የፈተና ስርዓት (Exam System)
+// ================= EXAM SYSTEM =================
+
+// 8. መምህሩ ፈተና እንዲፈጥር
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
     const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
@@ -165,144 +167,8 @@ app.post("/api/teacher/create-exam", async (req, res) => {
     res.status(500).json({ error: "Database error: " + err.message });
   }
 });
-    }
 
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS exams (
-        exam_id INT AUTO_INCREMENT PRIMARY KEY,
-        course_code VARCHAR(50) NOT NULL,
-        verification_code VARCHAR(20) NOT NULL,
-        teacher_id VARCHAR(50) NOT NULL,
-        batch VARCHAR(50) NOT NULL,
-        duration INT NOT NULL,
-        questions JSON NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS exams (
-        exam_id INT AUTO_INCREMENT PRIMARY KEY,
-        course_code VARCHAR(50) NOT NULL,
-        verification_code VARCHAR(20) NOT NULL,
-        teacher_id VARCHAR(50) NOT NULL,
-        batch VARCHAR(50) NOT NULL,
-        duration INT NOT NULL,
-        questions JSON NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    // ሰንጠረዡ መኖሩን ማረጋገጥ
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS exams (
-        exam_id INT AUTO_INCREMENT PRIMARY KEY,
-        course_code VARCHAR(50) NOT NULL,
-        verification_code VARCHAR(20) NOT NULL,
-        teacher_id VARCHAR(50) NOT NULL,
-        batch VARCHAR(50) NOT NULL,
-        duration INT NOT NULL,
-        questions JSON NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    // ሰንጠረዡን መፍጠር
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS exams (
-        exam_id INT AUTO_INCREMENT PRIMARY KEY,
-        course_code VARCHAR(50) NOT NULL,
-        verification_code VARCHAR(20) NOT NULL,
-        teacher_id VARCHAR(50) NOT NULL,
-        batch VARCHAR(50) NOT NULL,
-        duration INT NOT NULL,
-        questions JSON NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, duration, JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Failed to create exam." });
-  }
-});
-
+// 9. ተማሪው ፈተናውን እንዲከፍት
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
@@ -330,6 +196,7 @@ app.post("/api/student/start-exam", async (req, res) => {
   }
 });
 
+// 10. ተማሪው መልሱን አስገብቶ እንዲያልቅ
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
@@ -344,153 +211,6 @@ app.post("/api/student/submit-exam", async (req, res) => {
       )
     `);
 
-    await pool.query(
-      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
-      [student_id, exam_id, JSON.stringify(answers)]
-    );
-    res.json({ message: "Exam submitted successfully!" });
-  } catch (err) {
-    console.error("Submit exam error:", err);
-    res.status(500).json({ error: "Failed to submit exam." });
-  }
-});
-
-// ሰርቨር ማስጀመር
-
-// ================= EXAM SYSTEM =================
-
-app.post("/api/teacher/create-exam", async (req, res) => {
-  try {
-    const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
-    
-    if (!course_code || !verification_code || !questions || questions.length === 0) {
-      return res.status(400).json({ error: "Missing required fields or questions." });
-    }
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-    }
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-
-app.post("/api/student/start-exam", async (req, res) => {
-  try {
-    const { student_id, course_code, verification_code } = req.body;
-    
-    const [users] = await pool.query("SELECT batch FROM users WHERE institution_id = ?", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-    
-    const studentBatch = users[0].batch;
-
-    const [rows] = await pool.query(
-      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ?",
-      [course_code, verification_code, studentBatch]
-    );
-
-    if (rows.length > 0) {
-      const examData = rows[0];
-      examData.questions = JSON.parse(examData.questions);
-      res.json({ success: true, exam: examData });
-    } else {
-      res.status(401).json({ success: false, error: "Invalid code or batch mismatch." });
-    }
-  } catch (err) {
-    console.error("Start exam error:", err);
-    res.status(500).json({ error: "Failed to start exam." });
-  }
-});
-
-app.post("/api/student/submit-exam", async (req, res) => {
-  try {
-    const { student_id, exam_id, answers } = req.body;
-    
-    await pool.query(
-      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
-      [student_id, exam_id, JSON.stringify(answers)]
-    );
-    res.json({ message: "Exam submitted successfully!" });
-  } catch (err) {
-    console.error("Submit exam error:", err);
-    res.status(500).json({ error: "Failed to submit exam." });
-  }
-});
-
-// ===============================================
-
-// ሰርቨር ማስጀመር
-
-// ================= EXAM SYSTEM =================
-
-app.post("/api/teacher/create-exam", async (req, res) => {
-  try {
-    const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
-    
-    if (!course_code || !verification_code || !questions || questions.length === 0) {
-      return res.status(400).json({ error: "Missing required fields or questions." });
-    }
-
-    await pool.query(
-      "INSERT INTO exams (course_code, verification_code, teacher_id, batch, duration, questions) VALUES (?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, Number(duration), JSON.stringify(questions)]
-    );
-    
-    res.json({ message: "Exam created successfully!" });
-  } catch (err) {
-    console.error("Create exam error:", err);
-    res.status(500).json({ error: "Database error: " + err.message });
-  }
-});
-
-app.post("/api/student/start-exam", async (req, res) => {
-  try {
-    const { student_id, course_code, verification_code } = req.body;
-    
-    const [users] = await pool.query("SELECT batch FROM users WHERE institution_id = ?", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-    
-    const studentBatch = users[0].batch;
-
-    const [rows] = await pool.query(
-      "SELECT * FROM exams WHERE course_code = ? AND verification_code = ? AND batch = ?",
-      [course_code, verification_code, studentBatch]
-    );
-
-    if (rows.length > 0) {
-      const examData = rows[0];
-      examData.questions = JSON.parse(examData.questions);
-      res.json({ success: true, exam: examData });
-    } else {
-      res.status(401).json({ success: false, error: "Invalid code or batch mismatch." });
-    }
-  } catch (err) {
-    console.error("Start exam error:", err);
-    res.status(500).json({ error: "Failed to start exam." });
-  }
-});
-
-app.post("/api/student/submit-exam", async (req, res) => {
-  try {
-    const { student_id, exam_id, answers } = req.body;
-    
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
       [student_id, exam_id, JSON.stringify(answers)]
