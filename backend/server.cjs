@@ -153,11 +153,27 @@ app.post("/api/assign-course", async (req, res) => {
 // ================= EXAM SYSTEM =================
 
 // 12. መምህሩ በBatch የተማሪዎችን ዝርዝር ማየት
+
+// ተማሪዎችን በBatch እና Semester ማግኘት
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
-    const { batch } = req.query;
-    const [rows] = await pool.query("SELECT user_id, full_name, institution_id, batch FROM users WHERE role = 'student' AND batch = ?", [batch]);
+    const { batch, semester } = req.query;
+    
+    let query = "SELECT user_id, full_name, institution_id, batch, semester FROM users WHERE role = 'student' AND batch = ?";
+    let params = [batch];
+
+    // ሴሚስተር ከተላከ አካትት
+    if (semester) {
+      query += " AND semester = ?";
+      params.push(semester);
+    }
+
+    const [rows] = await pool.query(query, params);
     res.json({ students: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch students." });
+  }
+});
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch students." });
   }
