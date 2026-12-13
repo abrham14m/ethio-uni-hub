@@ -746,6 +746,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with URL Context (INU official links)
+
+
+
+// AI Chat endpoint (No URL Context - Direct Info)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -754,19 +758,23 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // የድረ-ገጽ አድራሻዎች በፕሮምፕቱ ውስጥ በቀጥታ መካተት አለባቸው
+    // መረጃውን በቀጥታ በፕሮምፕቱ ውስጥ አካትት (ያለ URL Context)
     const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Use the following official sources to find the most accurate and up-to-date information. " +
-      "Official Website: https://www.inu.edu.et/ " +
-      "Official Facebook: https://www.facebook.com/Injiuni " +
-      "Official Telegram: https://t.me/injiuniversity " +
-      "If the answer is found in the sources, cite it. If not, say you don't have that specific information. " +
+      "Here are some important facts you MUST use to answer questions: " +
+      "1. The current President of Injibara University is Dr. Gardachew Worku (PhD). " +
+      "2. The current Student Union President (2019 EC) is Werku Endashaw. " +
+      "3. The university is located in Injibara, Awi Zone, Amhara Region, Ethiopia. " +
+      "4. It was established in 2015 EC. " +
+      "5. The official website is https://www.inu.edu.et/ " +
+      "6. The official Facebook is https://www.facebook.com/Injiuni " +
+      "7. The official Telegram is https://t.me/injiuniversity " +
+      "If the user asks about these specific topics, use the facts above to answer. " +
+      "If the question is not covered by these facts, say you don't have that specific information. " +
       "Question: " + question;
 
-    // የ URL Context መሳሪያን በትክክለኛው አወቃቀር አካትት
     const body = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      tools: [{ url_context: {} }]
+      contents: [{ role: "user", parts: [{ text: prompt }] }]
+      // የ URL Context መሳሪያ አልተካተተም
     };
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
@@ -783,11 +791,6 @@ app.post("/api/student/ask-ai", async (req, res) => {
         const data = await response.json();
         console.log("Gemini Response:", JSON.stringify(data));
         
-        // የ URL Context ስህተት ካለ ለማየት
-        if (data.candidates && data.candidates[0] && data.candidates[0].url_context_metadata) {
-          console.log("URL Context Metadata:", JSON.stringify(data.candidates[0].url_context_metadata));
-        }
-
         if (data.error && data.error.code === 503) {
           lastError = "AI አገልግሎት ላይ ጫና አለ። እባክህ ትንሽ ቆይተህ እንደገና ሞክር።";
           const waitTime = Math.pow(2, attempt) * 1000;
