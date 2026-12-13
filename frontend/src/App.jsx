@@ -590,7 +590,7 @@ function App() {
                   {user.role === "dean" && (
                     <>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerDepartment")}>Register Department</button>
-                      <button className="dash-action-btn" onClick={() => setActiveForm("registerHead")}>Register Head</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("registerHead"); fetchDepartments(user.college_id); }}>Register Head</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("viewDepartments")}>My Departments</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
