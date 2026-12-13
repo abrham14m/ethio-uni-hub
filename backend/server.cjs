@@ -43,19 +43,20 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. AI Chat (በGemini AI - ትክክለኛው ሞዴል)
+// 3. AI Chat (using Gemini AI with new URL syntax)
 app.post("/api/ai/chat", async (req, res) => {
   try {
     const { message } = req.body;
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
     if (!apiKey) {
       return res.status(500).json({ error: "Gemini API key is missing." });
     }
 
-    const prompt = `You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: ${message}`;
+    const prompt = "You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: " + message;
 
+    // Using URL parameter format which supports the new AQ. keys
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
@@ -67,17 +68,13 @@ app.post("/api/ai/chat", async (req, res) => {
     });
 
     const geminiData = await geminiRes.json();
-    
-    // ስህተት ካለ ለመለየት (Debugging)
+
     if (!geminiRes.ok) {
-      console.error("Gemini API Error:", JSON.stringify(geminiData, null, 2));
+      console.error("Gemini API Error Details:", JSON.stringify(geminiData, null, 2));
       return res.status(500).json({ error: "Gemini API returned an error. Check server logs." });
     }
 
-    const reply =
-      geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "Unable to generate a response right now.";
-
+    const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response right now.";
     res.json({ reply });
   } catch (err) {
     console.error("AI chat error:", err);
