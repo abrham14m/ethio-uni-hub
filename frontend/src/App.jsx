@@ -328,6 +328,56 @@ function App() {
     } catch (err) { alert("ፈተና ማስገባት አልተቻለም: " + err.message); }
   };
 
+  
+  const [isListening, setIsListening] = useState(false);
+  const [recognition, setRecognition] = useState(null);
+  const [synth, setSynth] = useState(null);
+
+  // የድምጽ መቅጃ ማስተካከያ
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        const rec = new SpeechRecognition();
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.lang = 'am-ET';
+        rec.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          setAiQuestion(transcript);
+          setIsListening(false);
+        };
+        rec.onerror = (event) => {
+          console.error('Speech recognition error:', event.error);
+          setIsListening(false);
+        };
+        setRecognition(rec);
+      }
+      setSynth(window.speechSynthesis);
+    }
+  }, []);
+
+  const startListening = () => {
+    if (recognition) {
+      recognition.start();
+      setIsListening(true);
+    }
+  };
+
+  const stopListening = () => {
+    if (recognition) {
+      recognition.stop();
+      setIsListening(false);
+    }
+  };
+
+  const speakText = (text) => {
+    if (synth) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'am-ET';
+      synth.speak(utterance);
+    }
+  };
   const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
@@ -944,3 +994,5 @@ function App() {
 }
 
 export default App;
+
+
