@@ -381,17 +381,34 @@ app.post("/api/assign-course", async (req, res) => {
 app.post("/api/post-news", async (req, res) => {
   try {
     const { title, content, author } = req.body;
+    
+    // ዳታው መኖሩን ማረጋገጥ
+    if (!title || !content) {
+      return res.status(400).json({ error: "Title and Content are required." });
+    }
+
+    // ዳታቤዙ መኖሩን ማረጋገጥ (ከሌለ መፍጠር)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS news (
+        news_id INT AUTO_INCREMENT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_by_code VARCHAR(100),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     await pool.query(
       "INSERT INTO news (title, content, created_by_code) VALUES (?, ?, ?)",
-      [title, content, author]
+      [title, content, author || "Admin"]
     );
+    
     res.json({ message: "News posted successfully!" });
   } catch (err) {
-    res.status(500).json({ error: "Failed to post news." });
+    console.error("❌ Post News Error:", err);
+    res.status(500).json({ error: err.message || "Failed to post news." });
   }
-});
-
-// 16. የፕሮፋይል ማስተካከያ
+});// 16. የፕሮፋይል ማስተካከያ
 app.put("/api/update-profile", async (req, res) => {
   try {
     const { full_name, password, user_id } = req.body;
