@@ -742,6 +742,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with URL Context (INU official links)
+
+
+
+// AI Chat endpoint with URL Context (INU official links)
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
