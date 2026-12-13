@@ -770,6 +770,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with URL Context (INU official links)
+
+
+
+// AI Chat endpoint with Google Search Grounding
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -778,21 +782,20 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // የድረ-ገጽ አድራሻዎች በፕሮምፕቱ ውስጥ በቀጥታ መካተት አለባቸው
+    // የ Google Search Grounding መሳሪያን በመጠቀም ሞዴሉ በራሱ ፈልጎ እንዲያመጣ
     const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Use the following official sources to find the most accurate and up-to-date information. " +
-      "Official Website: https://www.inu.edu.et/ " +
-      "Official Facebook: https://www.facebook.com/Injiuni " +
-      "Official Telegram: https://t.me/injiuniversity " +
-      "If the answer is found in the sources, cite it. If not, say you don't have that specific information. " +
+      "Search for accurate and up-to-date information about Injibara University from the web. " +
+      "Answer the following question based on your search results. " +
+      "If you cannot find a reliable answer, say you don't have that specific information. " +
       "Question: " + question;
 
     const body = {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      tools: [{ url_context: {} }]  // <-- የ URL Context መሳሪያ
+      tools: [{ google_search: {} }]  // <-- የ Google Search Grounding መሳሪያ
     };
 
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + apiKey;
+    // የ gemini-3.5-flash-lite ሞዴል ተጠቀም
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
 
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt++) {
