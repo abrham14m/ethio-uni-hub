@@ -409,10 +409,15 @@ function App() {
   };
 
   // --- EXAM FUNCTIONS ---
-  const handleCreateExam = async (e) => {
+    const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
-      const questionsArray = examQuestionsText.split("|").map(q => q.trim()).filter(q => q !== "");
+      // ጥያቄዎችን በአዲስ መስመር (Enter) ወይም በ | ምልክት መለየት
+      const questionsArray = examQuestionsText
+        .split(/[\n|]+/) 
+        .map(q => q.trim())
+        .filter(q => q !== "");
+
       if (questionsArray.length === 0) return alert("እባክህ ቢያንስ አንድ ጥያቄ አስገባ።");
 
       await apiFetch("/api/teacher/create-exam", {
@@ -422,7 +427,7 @@ function App() {
           verification_code: examCode, 
           teacher_id: user.institution_id,
           batch: examBatch,
-          duration: examDuration,
+          duration: Number(examDuration),
           questions: questionsArray
         }),
       });
@@ -1001,9 +1006,14 @@ function App() {
               </div>
             )}
 
-            {activeForm === "createExam" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '600px', margin: '30px auto' }}>
+                        {activeForm === "createExam" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Create Online Exam</h3>
+                <p style={{ color: '#94a3b8', fontSize: '13px', marginBottom: '15px' }}>
+                  ጥያቄዎችን እያንዳንዱን በአዲስ መስመር (Enter) ይለያዩ። ለምሳሌ፡ <br/>
+                  1. ፀሐይ በምስራቅ ትወጣለች? T/F <br/>
+                  2. 1+1 ስንት ነው? A)1 B)2 C)3
+                </p>
                 <form onSubmit={handleCreateExam} className="admin-form">
                   <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
                   <input type="text" placeholder="Verification Code (e.g. 1234)" value={examCode} onChange={(e) => setExamCode(e.target.value)} required />
@@ -1019,9 +1029,9 @@ function App() {
                   </select>
                   <input type="number" placeholder="Duration (in minutes)" value={examDuration} onChange={(e) => setExamDuration(e.target.value)} required />
                   <textarea 
-                    placeholder="ጥያቄዎችን እዚህ ጻፍ (በ | ምልክት ለያያቸው)። ለምሳሌ፡ T/F: ፀሐይ በምስራቅ ትወጣለች? | ብዙ ምርጫ፡ 1+1 ስንት ነው? A)1 B)2 C)3" 
+                    placeholder="ጥያቄዎችን እዚህ ጻፍ (እያንዳንዱን በአዲስ መስመር ለያያቸው)..." 
                     value={examQuestionsText} onChange={(e) => setExamQuestionsText(e.target.value)} 
-                    required rows="6" style={{ width: '100%', padding: '10px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px' }}
+                    required rows="10" style={{ width: '100%', padding: '10px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px' }}
                   />
                   <button type="submit" className="btn-admin">Generate & Send Exam</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
