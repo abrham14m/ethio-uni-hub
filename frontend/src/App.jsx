@@ -623,7 +623,7 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("aiChat")}>AI ረዳት</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("examVerification")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewMyGrades"); fetchStudentGrades(); }}>My Grades</button>
-                      <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
+                      <button className="dash-action-btn" onClick={() => window.open("https://t.me/inu_info_bot", "_blank")}>Telegram Link</button>
                     </>
                   )}
                 </div>
