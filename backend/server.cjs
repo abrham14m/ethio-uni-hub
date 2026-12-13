@@ -285,6 +285,117 @@ app.get("/api/teacher/my-exams", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch exams." }); }
 });
 
+
+// --- Dean Routes ---
+app.post("/api/register-department", async (req, res) => {
+  try {
+    const { dept_name, college_id } = req.body;
+    const [existing] = await pool.query("SELECT * FROM departments WHERE dept_name = ?", [dept_name]);
+    if (existing.length > 0) return res.status(400).json({ error: "This department already exists." });
+
+    await pool.query(
+      "INSERT INTO departments (dept_name, college_id) VALUES (?, ?)",
+      [dept_name, college_id]
+    );
+    res.json({ message: "Department registered successfully!" });
+  } catch (err) {
+    console.error("Register department error:", err);
+    res.status(500).json({ error: "Failed to register department." });
+  }
+});
+
+app.post("/api/register-head", async (req, res) => {
+  try {
+    const { head_name, head_id, password, dept_name, college_id } = req.body;
+    
+    const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
+    if (existingDept.length > 0) return res.status(400).json({ error: "This department already has a Head." });
+
+    const [deptResult] = await pool.query(
+      "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
+      [dept_name, college_id, head_id]
+    );
+
+    let deptId = deptResult.insertId;
+    if (deptResult.affectedRows === 0) {
+      const [dep] = await pool.query("SELECT dept_id FROM departments WHERE dept_name = ?", [dept_name]);
+      deptId = dep[0].dept_id;
+    }
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
+      [head_id, head_name, deptId, college_id, password]
+    );
+
+    res.json({ message: "Head registered successfully!" });
+  } catch (err) {
+    console.error("Register head error:", err);
+    res.status(500).json({ error: "Failed to register head." });
+  }
+});
+
+// --- Admin Routes ---
+app.post("/api/register-dean", async (req, res) => {
+  try {
+    const { dean_name, dean_id, password, college_name } = req.body;
+    
+    let [collegeRows] = await pool.query("SELECT college_id FROM colleges WHERE college_name = ?", [college_name]);
+    let collegeId;
+    
+    if (collegeRows.length === 0) {
+      const [result] = await pool.query("INSERT INTO colleges (college_name) VALUES (?)", [college_name]);
+      collegeId = result.insertId;
+    } else {
+      collegeId = collegeRows[0].college_id;
+    }
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, college_id, password_hash) VALUES (?, ?, 'dean', ?, ?)",
+      [dean_id, dean_name, collegeId, password]
+    );
+
+    res.json({ message: "Dean registered successfully!" });
+  } catch (err) {
+    console.error("Register dean error:", err);
+    res.status(500).json({ error: "Failed to register dean." });
+  }
+});
+
+app.post("/api/register-college", async (req, res) => {
+  try {
+    const { college_name } = req.body;
+    const [existing] = await pool.query("SELECT * FROM colleges WHERE college_name = ?", [college_name]);
+    if (existing.length > 0) return res.status(400).json({ error: "This college already exists." });
+
+    await pool.query("INSERT INTO colleges (college_name) VALUES (?)", [college_name]);
+    res.json({ message: "College registered successfully!" });
+  } catch (err) { res.status(500).json({ error: "Failed to register college." }); }
+});
+
+app.put("/api/update-profile", async (req, res) => {
+  try {
+    const { full_name, password, user_id } = req.body;
+    if (password) {
+      await pool.query("UPDATE users SET full_name = ?, password_hash = ? WHERE user_id = ?", [full_name, password, user_id]);
+    } else {
+      await pool.query("UPDATE users SET full_name = ? WHERE user_id = ?", [full_name, user_id]);
+    }
+    res.json({ message: "Profile updated successfully!" });
+  } catch (err) { res.status(500).json({ error: "Failed to update profile." }); }
+});
+
+app.get("/api/student-grades", async (req, res) => {
+  try {
+    const { dept_id } = req.query;
+    let query = "SELECT u.full_name, u.institution_id, g.score, g.grade FROM grades g JOIN users u ON g.student_id = u.user_id WHERE u.dept_id = ?";
+    let params = [dept_id];
+    const [rows] = await pool.query(query, params);
+    res.json({ grades: rows });
+  } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
+});
+
+// ----------------------------------------
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
