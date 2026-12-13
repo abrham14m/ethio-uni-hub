@@ -78,7 +78,7 @@ app.post("/api/ai/chat", async (req, res) => {
   }
 });
 
-// 4-7: Chat & News Endpoints
+// 4. Chat History
 app.post("/api/student/save-chat", async (req, res) => {
   try {
     const { student_id, role, message } = req.body;
@@ -101,6 +101,7 @@ app.delete("/api/student/chat-history", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to clear chat." }); }
 });
 
+// 5. News
 app.post("/api/post-news", async (req, res) => {
   try {
     const { title, content, author } = req.body;
@@ -117,7 +118,7 @@ app.get("/api/news", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch news." }); }
 });
 
-// 8-11: Registration Endpoints
+// 6. Registration (Teacher, Student, Course)
 app.post("/api/register-teacher", async (req, res) => {
   try {
     const { teacher_name, teacher_id, password, dept_id } = req.body;
@@ -150,9 +151,31 @@ app.post("/api/assign-course", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to assign course." }); }
 });
 
+// 7. Get Colleges & Departments & Courses
+app.get("/api/colleges", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM colleges");
+    res.json({ colleges: rows });
+  } catch (err) { res.status(500).json({ error: "Failed to fetch colleges." }); }
+});
+
+app.get("/api/dean/departments", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM departments WHERE college_id = ?", [req.query.college_id]);
+    res.json({ departments: rows });
+  } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
+});
+
+app.get("/api/courses-list", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM courses");
+    res.json({ courses: rows });
+  } catch (err) { res.status(500).json({ error: "Failed to fetch courses." }); }
+});
+
 // ================= EXAM SYSTEM =================
 
-// 12. መምህሩ በBatch እና Semester የተማሪዎችን ዝርዝር ማየት
+// 8. መምህሩ በBatch እና Semester የተማሪዎችን ዝርዝር ማየት
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
     const { batch, semester } = req.query;
@@ -171,7 +194,7 @@ app.get("/api/teacher/students-by-batch", async (req, res) => {
   }
 });
 
-// 13. መምህሩ ፈተና እንዲፈጥር
+// 9. መምህሩ ፈተና እንዲፈጥር
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
     const { course_code, verification_code, teacher_id, batch, semester, duration, questions } = req.body;
@@ -187,7 +210,7 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-// 14. ተማሪው ፈተናውን እንዲከፍት
+// 10. ተማሪው ፈተናውን እንዲከፍት
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
@@ -214,7 +237,7 @@ app.post("/api/student/start-exam", async (req, res) => {
   }
 });
 
-// 15. ተማሪው መልሱን አስገብቶ እንዲያልቅ
+// 11. ተማሪው መልሱን አስገብቶ እንዲያልቅ
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
@@ -225,7 +248,7 @@ app.post("/api/student/submit-exam", async (req, res) => {
   }
 });
 
-// 16. ውጤት ማስገባት (መምህር)
+// 12. ውጤት ማስገባት (መምህር)
 app.post("/api/teacher/add-grade", async (req, res) => {
   try {
     const { student_id, course_code, mid, assignment, final } = req.body;
@@ -243,7 +266,7 @@ app.post("/api/teacher/add-grade", async (req, res) => {
   }
 });
 
-// 17. ተማሪው የራሱን ውጤት ማየት
+// 13. ተማሪው የራሱን ውጤት ማየት
 app.get("/api/student/grades", async (req, res) => {
   try {
     const { student_id } = req.query;
@@ -254,7 +277,7 @@ app.get("/api/student/grades", async (req, res) => {
   }
 });
 
-// 18. የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
+// 14. የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
 app.get("/api/teacher/exam-results", async (req, res) => {
   try {
     const { exam_id } = req.query;
@@ -271,7 +294,7 @@ app.get("/api/teacher/exam-results", async (req, res) => {
   }
 });
 
-// 19. ሁሉንም ፈተናዎች ማየት (ለመምህር)
+// 15. ሁሉንም ፈተናዎች ማየት (ለመምህር)
 app.get("/api/teacher/my-exams", async (req, res) => {
   try {
     const { teacher_id } = req.query;
@@ -285,6 +308,27 @@ app.get("/api/teacher/my-exams", async (req, res) => {
   }
 });
 
+// 16. የተጠቃሚዎች ዝርዝር ማየት
+app.get("/api/users", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
+    res.json({ users: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch users." });
+  }
+});
+
+// 17. ተጠቃሚ ማጥፋት
+app.delete("/api/users/:id", async (req, res) => {
+  try {
+    await pool.query("DELETE FROM users WHERE user_id = ?", [req.params.id]);
+    res.json({ message: "User deleted successfully!" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to delete user." });
+  }
+});
+
+// ሰርቨር ማስጀመር
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
