@@ -394,52 +394,6 @@ app.get("/api/student-grades", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
 });
 
-// ----------------------------------------
-
-
-// ================= TELEGRAM BOT API =================
-app.post("/api/telegram/student-info", async (req, res) => {
-  try {
-    const { student_id } = req.body;
-    
-    // የተማሪውን መረጃ ከዳታቤዝ ማውጣት
-    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    
-    if (users.length === 0) {
-      return res.status(404).json({ error: "Student not found." });
-    }
-
-    const student = users[0];
-
-    // የተማሪውን ውጤት ማውጣት
-    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-
-    res.json({ success: true, student, grades });
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    res.status(500).json({ error: "Failed to fetch student info." });
-  }
-});
-
-// ================= TELEGRAM BOT API =================
-app.post("/api/telegram/student-info", async (req, res) => {
-  try {
-    const { student_id } = req.body;
-    
-    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-
-    const student = users[0];
-    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-
-    res.json({ success: true, student, grades });
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    res.status(500).json({ error: "Failed to fetch student info." });
-  }
-});
-
-
 // ================= TELEGRAM BOT INTEGRATION =================
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const API_BASE = "https://ethio-uni-backend.onrender.com/api";
@@ -518,7 +472,25 @@ async function startBot() {
 }
 // =============================================================
 
+// Telegram API Endpoint for bot
+app.post("/api/telegram/student-info", async (req, res) => {
+  try {
+    const { student_id } = req.body;
+    
+    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+
+    const student = users[0];
+    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
+
+    res.json({ success: true, student, grades });
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    res.status(500).json({ error: "Failed to fetch student info." });
+  }
+});
+
 app.listen(PORT, () => {
-  console.log(Server running on port ${PORT});
-  startBot();
+  console.log(`Server running on port ${PORT}`);
+  startBot(); // ቦቱን ማስጀመር
 });
