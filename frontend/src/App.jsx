@@ -174,7 +174,7 @@ function App() {
     setShowActions(false);
   };
 
-  const handleAskAI = async (e) => {
+    const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
 
@@ -192,7 +192,11 @@ function App() {
     try {
       const data = await apiFetch("/api/ai/chat", {
         method: "POST",
-        body: JSON.stringify({ message: userMessage.text })
+        body: JSON.stringify({ 
+          message: userMessage.text,
+          userRole: user.role,        // ✅ ሚናውን መላክ
+          userName: user.full_name    // ✅ ስሙን መላክ
+        })
       });
       setAiChat((prev) => [...prev, { role: "ai", text: data.reply }]);
 
