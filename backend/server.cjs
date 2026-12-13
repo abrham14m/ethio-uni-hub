@@ -145,9 +145,84 @@ app.get("/api/news", async (req, res) => {
   }
 });
 
+// 8. HEAD - መምህር መመዝገቢያ
+app.post("/api/register-teacher", async (req, res) => {
+  try {
+    const { teacher_name, teacher_id, password, dept_id } = req.body;
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [teacher_id]);
+    if (existing.length > 0) return res.status(400).json({ error: "This ID is already registered." });
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, dept_id, password_hash) VALUES (?, ?, 'teacher', ?, ?)",
+      [teacher_id, teacher_name, dept_id, password]
+    );
+    res.json({ message: "Teacher registered successfully!" });
+  } catch (err) {
+    console.error("Register teacher error:", err);
+    res.status(500).json({ error: "Failed to register teacher." });
+  }
+});
+
+// 9. HEAD - ተማሪ መመዝገቢያ (Semester እና Batch ጨምሮ)
+app.post("/api/register-student", async (req, res) => {
+  try {
+    const { student_name, student_id, password, dept_id, batch, semester } = req.body;
+    const [existing] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [student_id]);
+    if (existing.length > 0) return res.status(400).json({ error: "This ID is already registered." });
+
+    await pool.query(
+      "INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?)",
+      [student_id, student_name, dept_id, batch, semester, password]
+    );
+    res.json({ message: "Student registered successfully!" });
+  } catch (err) {
+    console.error("Register student error:", err);
+    res.status(500).json({ error: "Failed to register student." });
+  }
+});
+
+// 10. HEAD - ኮርስ መመዝገቢያ
+app.post("/api/register-course", async (req, res) => {
+  try {
+    const { course_code, course_name, credit_hours, dept_id } = req.body;
+    const [existing] = await pool.query("SELECT * FROM courses WHERE course_code = ?", [course_code]);
+    if (existing.length > 0) return res.status(400).json({ error: "This course already exists." });
+
+    await pool.query(
+      "INSERT INTO courses (course_code, course_name, credit_hours, dept_id) VALUES (?, ?, ?, ?)",
+      [course_code, course_name, credit_hours, dept_id]
+    );
+    res.json({ message: "Course registered successfully!" });
+  } catch (err) {
+    console.error("Register course error:", err);
+    res.status(500).json({ error: "Failed to register course." });
+  }
+});
+
+// 11. HEAD - ኮርስ ለመምህር መመደብ
+app.post("/api/assign-course", async (req, res) => {
+  try {
+    const { teacher_id, course_code, dept_id, batch } = req.body;
+    const [existing] = await pool.query(
+      "SELECT * FROM teacher_assignments WHERE course_code = ? AND batch = ?",
+      [course_code, batch]
+    );
+    if (existing.length > 0) return res.status(400).json({ error: "This course is already assigned for this batch." });
+
+    await pool.query(
+      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch) VALUES (?, ?, ?, ?)",
+      [teacher_id, course_code, dept_id, batch]
+    );
+    res.json({ message: "Course assigned successfully!" });
+  } catch (err) {
+    console.error("Assign course error:", err);
+    res.status(500).json({ error: "Failed to assign course." });
+  }
+});
+
 // ================= EXAM SYSTEM =================
 
-// 8. መምህሩ ፈተና እንዲፈጥር
+// 12. መምህሩ ፈተና እንዲፈጥር
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
     const { course_code, verification_code, teacher_id, batch, duration, questions } = req.body;
@@ -168,7 +243,7 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-// 9. ተማሪው ፈተናውን እንዲከፍት
+// 13. ተማሪው ፈተናውን እንዲከፍት
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
@@ -196,21 +271,11 @@ app.post("/api/student/start-exam", async (req, res) => {
   }
 });
 
-// 10. ተማሪው መልሱን አስገብቶ እንዲያልቅ
+// 14. ተማሪው መልሱን አስገብቶ እንዲያልቅ
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
     
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS exam_results (
-        result_id INT AUTO_INCREMENT PRIMARY KEY,
-        student_id VARCHAR(50) NOT NULL,
-        exam_id INT NOT NULL,
-        answers JSON NOT NULL,
-        submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
       [student_id, exam_id, JSON.stringify(answers)]
@@ -221,8 +286,6 @@ app.post("/api/student/submit-exam", async (req, res) => {
     res.status(500).json({ error: "Failed to submit exam." });
   }
 });
-
-// ===============================================
 
 // ሰርቨር ማስጀመር
 app.listen(PORT, () => {
