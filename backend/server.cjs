@@ -799,6 +799,47 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with comprehensive INU knowledge base
+
+
+
+
+// ==========================================
+// 💬 Chat History API
+// ==========================================
+
+// የውይይት ታሪክ ማስቀመጥ
+app.post("/api/student/save-chat", async (req, res) => {
+  try {
+    const { student_id, role, message } = req.body;
+    await pool.query(
+      "INSERT INTO chat_history (student_id, role, message) VALUES (?, ?, ?)",
+      [student_id, role, message]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save chat." });
+  }
+});
+
+// የውይይት ታሪክ ማምጣት
+app.get("/api/student/chat-history/:studentId", async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const [rows] = await pool.query(
+      "SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC",
+      [studentId]
+    );
+    res.json({ history: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch chat history." });
+  }
+});
+
+// ==========================================
+// 🤖 AI Chat (with INU Knowledge Base)
+// ==========================================
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question, history } = req.body;
@@ -807,16 +848,14 @@ app.post("/api/student/ask-ai", async (req, res) => {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // የቀድሞ ውይይት ታሪክን ወደ Gemini ቅርጸት መቀየር
     let chatHistory = [];
     if (history && Array.isArray(history)) {
       chatHistory = history.map(msg => ({
         role: msg.role === "user" ? "user" : "model",
-        parts: [{ text: msg.text }]
+        parts: [{ text: msg.message || msg.text }]
       }));
     }
 
-    // ሙሉ የ INU መረጃ ቋት (Knowledge Base)
     const inuKnowledge = "You are the official AI assistant for Injibara University (INU). " +
       "Here is the complete knowledge base about INU campus, buildings, and services: " +
       "=== CAMPUS ENTRANCE GATES === " +
@@ -882,10 +921,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
 
     chatHistory.push({ role: "user", parts: [{ text: inuKnowledge }] });
 
-    const body = {
-      contents: chatHistory,
-      
-    };
+    const body = { contents: chatHistory };
 
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
 
@@ -928,5 +964,4 @@ app.post("/api/student/ask-ai", async (req, res) => {
     res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
   }
 });
-
 

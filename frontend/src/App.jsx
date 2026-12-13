@@ -378,19 +378,7 @@ function App() {
       synth.speak(utterance);
     }
   };
-  const handleAskAI = async (e) => {
-    e.preventDefault();
-    if (!aiQuestion.trim()) return;
-    setAiChat([...aiChat, { role: "user", text: aiQuestion }]);
-    try {
-      const data = await apiFetch("/api/student/ask-ai", {
-        method: "POST",
-        body: JSON.stringify({ question: aiQuestion })
-      });
-      setAiChat((prev) => [...prev, { role: "ai", text: data.reply }]);
-      setAiQuestion("");
-    } catch (err) { alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message); }
-  };
+  
 
   const handleAddQuestion = () => {
     if (!currentQuestion.text || !currentQuestion.correct) {
@@ -994,5 +982,8 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
