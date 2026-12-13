@@ -67,6 +67,13 @@ app.post("/api/ai/chat", async (req, res) => {
     });
 
     const geminiData = await geminiRes.json();
+    
+    // ስህተት ካለ ለመለየት (Debugging)
+    if (!geminiRes.ok) {
+      console.error("Gemini API Error:", JSON.stringify(geminiData, null, 2));
+      return res.status(500).json({ error: "Gemini API returned an error. Check server logs." });
+    }
+
     const reply =
       geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ||
       "Unable to generate a response right now.";
@@ -76,9 +83,7 @@ app.post("/api/ai/chat", async (req, res) => {
     console.error("AI chat error:", err);
     res.status(500).json({ error: "AI chat failed." });
   }
-});
-
-// 4. የቻት ታሪክ ማስቀመጫ (chat_history ሰንጠረዥ መኖሩን አረጋግጥ)
+});// 4. የቻት ታሪክ ማስቀመጫ (chat_history ሰንጠረዥ መኖሩን አረጋግጥ)
 app.post("/api/student/save-chat", async (req, res) => {
   try {
     const { student_id, role, message } = req.body;
