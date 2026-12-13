@@ -396,7 +396,6 @@ app.get("/api/student-grades", async (req, res) => {
 
 // ================= TELEGRAM BOT API =================
 
-// የተማሪ ውጤት በ ID እና Course Code ማምጫ
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
@@ -421,59 +420,6 @@ app.post("/api/telegram/student-grades", async (req, res) => {
   } catch (err) {
     console.error("Telegram student grades error:", err);
     res.status(500).json({ error: "Failed to fetch student grades." });
-  }
-});
-
-// ስለ INU መረጃ መስጫ
-app.post("/api/telegram/inu-info", async (req, res) => {
-  try {
-    const { question } = req.body;
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
-    if (!apiKey) return res.status(500).json({ error: "Gemini API key is missing." });
-
-    const prompt = `You are the official AI assistant for Injibara University (INU). Answer the following question accurately in Amharic: ${question}`;
-
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
-    const geminiRes = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1024 },
-      }),
-    });
-
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      console.error("Gemini Error:", JSON.stringify(geminiData));
-      return res.status(500).json({ error: "Gemini API returned an error." });
-    }
-
-    const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
-    res.json({ success: true, reply });
-  } catch (err) {
-    console.error("INU info error:", err);
-    res.status(500).json({ error: "Failed to fetch INU info." });
-  }
-});
-
-app.post("/api/telegram/student-info", async (req, res) => {
-  try {
-    const { student_id } = req.body;
-    
-    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-
-    const student = users[0];
-    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-
-    res.json({ success: true, student, grades });
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    res.status(500).json({ error: "Failed to fetch student info." });
   }
 });
 
