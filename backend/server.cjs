@@ -164,10 +164,6 @@ app.get("/api/dean/departments", async (req, res) => {
     res.json({ departments: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
 });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
-});
-  } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
-});
 
 app.get("/api/courses-list", async (req, res) => {
   try {
