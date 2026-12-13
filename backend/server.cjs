@@ -10,7 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || "inu_secret_2026";
 
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors({ origin: "https://ethio-uni-hub-m5j1.onrender.com", credentials: true }));
 app.use(express.json());
 
 const pool = mysql.createPool({
@@ -840,4 +840,5 @@ app.post("/api/student/ask-ai", async (req, res) => {
     res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
   }
 });
+
 
