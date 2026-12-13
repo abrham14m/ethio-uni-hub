@@ -43,12 +43,13 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// 3. AI Chat (using Gemini AI with new URL syntax)
+// 3. AI Chat (using Gemini AI)
 app.post("/api/ai/chat", async (req, res) => {
   try {
     const { message } = req.body;
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    // Using the latest available model as requested by Google
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
     if (!apiKey) {
       return res.status(500).json({ error: "Gemini API key is missing." });
@@ -56,7 +57,6 @@ app.post("/api/ai/chat", async (req, res) => {
 
     const prompt = "You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: " + message;
 
-    // Using URL parameter format which supports the new AQ. keys
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
