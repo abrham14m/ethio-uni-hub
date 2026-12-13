@@ -778,6 +778,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with Google Search Grounding
+
+
+
+// AI Chat endpoint with Google Search Grounding
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -798,7 +802,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
       tools: [{ google_search: {} }]  // <-- የ Google Search Grounding መሳሪያ
     };
 
-    // የ gemini-3.5-flash-lite ሞዴል ተጠቀም
+    // የ gemini-3.5-flash-lite ሞዴል ተጠቀም (የ Google Search Grounding ድጋፍ አለው)
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
 
     let lastError = null;
@@ -820,6 +824,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
           continue;
         }
         
+        // የመልሱን ይዘት በትክክል ማውጣት
         const reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "ምንም መልስ አልተገኘም።";
         return res.json({ reply });
         
