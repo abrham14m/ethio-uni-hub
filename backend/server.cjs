@@ -394,119 +394,6 @@ app.get("/api/student-grades", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
 });
 
-// ================= TELEGRAM BOT INTEGRATION =================
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const API_BASE = "https://ethio-uni-backend.onrender.com/api";
-
-let lastUpdateId = 0;
-
-async function tgApi(method, payload) {
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload || {})
-    });
-    return res.json();
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    return { ok: false };
-  }
-}
-
-async function handleUpdate(update) {
-  const msg = update.message;
-  if (!msg || !msg.chat || !msg.text) return;
-  const chatId = msg.chat.id;
-  const text = msg.text.trim();
-
-  if (text === "/start") {
-    await tgApi("sendMessage", { chat_id: chatId, text: "እንኳን ደህና መጡ! እባክዎ የተማሪ መታወቂያዎን (ID) ያስገቡ።" });
-    return;
-  }
-
-  // የተማሪ ውጤት ማምጣት (ID እና Course Code)
-  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
-
-  try {
-    const res = await fetch(`${API_BASE}/telegram/student-info`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ student_id: text })
-    });
-    
-    const data = await res.json();
-    
-    if (data.success) {
-      let reply = `ሰላም ${data.student.full_name}!\n\n📚 **ውጤትህ**\n\n`;
-      if (data.grades.length > 0) {
-        data.grades.forEach(g => {
-          reply += `- ${g.course_code}: Mid: ${g.mid}, Assignment: ${g.assignment}, Final: ${g.final}\n`;
-        });
-      } else {
-        reply += "ምንም ውጤት አልተመዘገበም።";
-      }
-      await tgApi("sendMessage", { chat_id: chatId, text: reply });
-    } else {
-      await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም። እባክዎ በትክክል ያስገቡ።" });
-    }
-  } catch (err) {
-    console.error("Bot error:", err);
-    await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል። እባክዎ በኋላ ይሞክሩ።" });
-  }
-}
-async function startPolling() {
-  console.log("🤖 Telegram Bot polling started...");
-  while (true) {
-    try {
-      const data = await tgApi("getUpdates", { offset: lastUpdateId + 1, timeout: 25 });
-      if (data.ok && data.result) {
-        for (const upd of data.result) {
-          lastUpdateId = upd.update_id;
-          await handleUpdate(upd);
-        }
-      }
-    } catch (err) {
-      console.error("Polling error:", err);
-      await new Promise(r => setTimeout(r, 3000));
-    }
-  }
-}
-
-app.post("/api/telegram/student-info", async (req, res) => {
-  try {
-    const { student_id } = req.body;
-    
-    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-
-    const student = users[0];
-    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-
-    res.json({ success: true, student, grades });
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    res.status(500).json({ error: "Failed to fetch student info." });
-  }
-});
-
-
-app.post("/api/telegram/student-info", async (req, res) => {
-  try {
-    const { student_id } = req.body;
-    
-    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-
-    const student = users[0];
-    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-
-    res.json({ success: true, student, grades });
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    res.status(500).json({ error: "Failed to fetch student info." });
-  }
-});
 // ================= TELEGRAM BOT API =================
 
 // የተማሪ ውጤት በ ID እና Course Code ማምጫ
@@ -514,11 +401,9 @@ app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
     
-    // ተማሪውን መፈለግ
     const [users] = await pool.query("SELECT full_name FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
-    // የተማሪውን ውጤት መፈለግ
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
     let params = [student_id];
     if (course_code) {
@@ -575,11 +460,103 @@ app.post("/api/telegram/inu-info", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  startBot(); // ቦቱን ማስጀመር
+app.post("/api/telegram/student-info", async (req, res) => {
+  try {
+    const { student_id } = req.body;
+    
+    const [users] = await pool.query("SELECT full_name, institution_id, batch, semester FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+
+    const student = users[0];
+    const [grades] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
+
+    res.json({ success: true, student, grades });
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    res.status(500).json({ error: "Failed to fetch student info." });
+  }
 });
 
+// ================= TELEGRAM BOT INTEGRATION =================
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const API_BASE = "https://ethio-uni-backend.onrender.com/api";
+
+let lastUpdateId = 0;
+
+async function tgApi(method, payload) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    return res.json();
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    return { ok: false };
+  }
+}
+
+async function handleUpdate(update) {
+  const msg = update.message;
+  if (!msg || !msg.chat || !msg.text) return;
+  const chatId = msg.chat.id;
+  const text = msg.text.trim();
+
+  if (text === "/start") {
+    await tgApi("sendMessage", { chat_id: chatId, text: "እንኳን ደህና መጡ! እባክዎ የተማሪ መታወቂያዎን (ID) ያስገቡ።" });
+    return;
+  }
+
+  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
+
+  try {
+    const res = await fetch(`${API_BASE}/telegram/student-grades`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: text })
+    });
+    
+    const data = await res.json();
+    
+    if (data.success) {
+      let reply = `ሰላም ${data.student.full_name}!\n\n📚 **ውጤትህ**\n\n`;
+      if (data.grades.length > 0) {
+        data.grades.forEach(g => {
+          reply += `- ${g.course_code}: Mid: ${g.mid}, Assignment: ${g.assignment}, Final: ${g.final}\n`;
+        });
+      } else {
+        reply += "ምንም ውጤት አልተመዘገበም።";
+      }
+      await tgApi("sendMessage", { chat_id: chatId, text: reply });
+    } else {
+      await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም። እባክዎ በትክክል ያስገቡ።" });
+    }
+  } catch (err) {
+    console.error("Bot error:", err);
+    await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል። እባክዎ በኋላ ይሞክሩ።" });
+  }
+}
+
+async function startPolling() {
+  console.log("🤖 Telegram Bot polling started...");
+  while (true) {
+    try {
+      const data = await tgApi("getUpdates", { offset: lastUpdateId + 1, timeout: 25 });
+      if (data.ok && data.result) {
+        for (const upd of data.result) {
+          lastUpdateId = upd.update_id;
+          await handleUpdate(upd);
+        }
+      }
+    } catch (err) {
+      console.error("Polling error:", err);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
+
+// ሰርቨር ማስጀመር
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
