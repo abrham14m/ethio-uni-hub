@@ -141,7 +141,7 @@ function App() {
     } catch (err) { console.error(err); }
   };
 
-    const fetchDepartments = async (collegeId) => {
+  const fetchDepartments = async (collegeId) => {
     try {
       const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
       setDepartmentsList(data.departments || []);
