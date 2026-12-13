@@ -248,6 +248,38 @@ app.get("/api/student/grades", async (req, res) => {
 });
 
 // ሰርቨር ማስጀመር
+
+// የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
+app.get("/api/teacher/exam-results", async (req, res) => {
+  try {
+    const { exam_id } = req.query;
+    const [rows] = await pool.query(
+      `SELECT er.student_id, u.full_name, er.answers, er.submitted_at 
+       FROM exam_results er 
+       JOIN users u ON er.student_id = u.institution_id 
+       WHERE er.exam_id = ?`,
+      [exam_id]
+    );
+    res.json({ results: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch exam results." });
+  }
+});
+
+// ሁሉንም ፈተናዎች ማየት (ለመምህር)
+app.get("/api/teacher/my-exams", async (req, res) => {
+  try {
+    const { teacher_id } = req.query;
+    const [rows] = await pool.query(
+      "SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC",
+      [teacher_id]
+    );
+    res.json({ exams: rows });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch exams." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
