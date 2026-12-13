@@ -782,27 +782,47 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with Google Search Grounding
+
+
+
+
+// AI Chat endpoint with History, Language Detection, and Retry Logic
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
-    const { question } = req.body;
+    const { question, history } = req.body; // history: [{role: "user"|"ai", text: "..."}]
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.json({ reply: "AI ረዳት አገልግሎት ገና አልተዋቀረም።" });
     }
     
-    // የ Google Search Grounding መሳሪያን በመጠቀም ሞዴሉ በራሱ ፈልጎ እንዲያመጣ
+    // የቀድሞ ውይይት ታሪክን ወደ Gemini ቅርጸት መቀየር
+    let chatHistory = [];
+    if (history && Array.isArray(history)) {
+      chatHistory = history.map(msg => ({
+        role: msg.role === "user" ? "user" : "model",
+        parts: [{ text: msg.text }]
+      }));
+    }
+
+    // የተማሪውን ጥያቄ ወደ ታሪክ መጨመር
+    chatHistory.push({ role: "user", parts: [{ text: question }] });
+
     const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Search for accurate and up-to-date information about Injibara University from the web. " +
-      "Answer the following question based on your search results. " +
-      "If you cannot find a reliable answer, say you don't have that specific information. " +
+      "Answer questions accurately based on your knowledge and search results. " +
+      "IMPORTANT: Respond in the SAME language as the user's question. " +
+      "If the user asks in Amharic, answer in Amharic. If they ask in English, answer in English. " +
+      "If the question is not related to INU, politely say you can only answer questions about Injibara University. " +
+      "Use the provided chat history to maintain context. " +
       "Question: " + question;
 
+    // የመጨረሻውን ፕሮምፕት ከታሪክ ጋር ማዋሃድ
+    chatHistory[chatHistory.length - 1].parts[0].text = prompt;
+
     const body = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      tools: [{ google_search: {} }]  // <-- የ Google Search Grounding መሳሪያ
+      contents: chatHistory,
+      tools: [{ google_search: {} }] // የ Google Search Grounding መሳሪያ
     };
 
-    // የ gemini-3.5-flash-lite ሞዴል ተጠቀም (የ Google Search Grounding ድጋፍ አለው)
     const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
 
     let lastError = null;
@@ -817,6 +837,13 @@ app.post("/api/student/ask-ai", async (req, res) => {
         const data = await response.json();
         console.log("Gemini Response:", JSON.stringify(data));
         
+        // 429 (Quota Exceeded) ስህተት ካለ
+        if (data.error && data.error.code === 429) {
+          lastError = "የ AI አገልግሎት ገደብ ተሞልቷል። እባክህ አዲስ API Key ተጠቀም ወይም ትንሽ ቆይተህ ሞክር።";
+          break; // Quota ስህተት ከሆነ እንደገና መሞከር አያስፈልግም
+        }
+
+        // 503 (High Demand) ስህተት ካለ
         if (data.error && data.error.code === 503) {
           lastError = "AI አገልግሎት ላይ ጫና አለ። እባክህ ትንሽ ቆይተህ እንደገና ሞክር።";
           const waitTime = Math.pow(2, attempt) * 1000;
@@ -824,7 +851,6 @@ app.post("/api/student/ask-ai", async (req, res) => {
           continue;
         }
         
-        // የመልሱን ይዘት በትክክል ማውጣት
         const reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "ምንም መልስ አልተገኘም።";
         return res.json({ reply });
         
@@ -840,5 +866,4 @@ app.post("/api/student/ask-ai", async (req, res) => {
     res.json({ reply: "ይቅርታ፣ AI ምላሽ መስጠት አልቻለም።" });
   }
 });
-
 
