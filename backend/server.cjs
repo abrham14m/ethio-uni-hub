@@ -152,17 +152,13 @@ app.post("/api/assign-course", async (req, res) => {
 
 // ================= EXAM SYSTEM =================
 
-// 12. መምህሩ በBatch የተማሪዎችን ዝርዝር ማየት
-
-// ተማሪዎችን በBatch እና Semester ማግኘት
+// 12. መምህሩ በBatch እና Semester የተማሪዎችን ዝርዝር ማየት
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
     const { batch, semester } = req.query;
-    
     let query = "SELECT user_id, full_name, institution_id, batch, semester FROM users WHERE role = 'student' AND batch = ?";
     let params = [batch];
 
-    // ሴሚስተር ከተላከ አካትት
     if (semester) {
       query += " AND semester = ?";
       params.push(semester);
@@ -170,10 +166,6 @@ app.get("/api/teacher/students-by-batch", async (req, res) => {
 
     const [rows] = await pool.query(query, params);
     res.json({ students: rows });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch students." });
-  }
-});
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch students." });
   }
@@ -237,7 +229,6 @@ app.post("/api/student/submit-exam", async (req, res) => {
 app.post("/api/teacher/add-grade", async (req, res) => {
   try {
     const { student_id, course_code, mid, assignment, final } = req.body;
-    // መጀመሪያ ውጤቱ መኖሩን አረጋግጥ (Update or Insert)
     const [existing] = await pool.query("SELECT * FROM grades WHERE student_id = ? AND course_code = ?", [student_id, course_code]);
     
     if (existing.length > 0) {
@@ -263,9 +254,7 @@ app.get("/api/student/grades", async (req, res) => {
   }
 });
 
-// ሰርቨር ማስጀመር
-
-// የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
+// 18. የተፈተኑ ተማሪዎችን እና መልሳቸውን ማየት (ለመምህር)
 app.get("/api/teacher/exam-results", async (req, res) => {
   try {
     const { exam_id } = req.query;
@@ -282,7 +271,7 @@ app.get("/api/teacher/exam-results", async (req, res) => {
   }
 });
 
-// ሁሉንም ፈተናዎች ማየት (ለመምህር)
+// 19. ሁሉንም ፈተናዎች ማየት (ለመምህር)
 app.get("/api/teacher/my-exams", async (req, res) => {
   try {
     const { teacher_id } = req.query;
