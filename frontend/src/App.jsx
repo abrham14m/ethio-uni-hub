@@ -624,15 +624,11 @@ function App() {
               )}
             </div>
 
-                        {activeForm === "aiChat" && (
+                                    {activeForm === "aiChat" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
-                  <button 
-                    type="button" 
-                    onClick={handleClearChat} 
-                    style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}
-                  >
+                  <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>
                     ቻት አጽዳ
                   </button>
                 </div>
@@ -654,20 +650,7 @@ function App() {
                     onChange={handleTextareaChange} 
                     required 
                     rows={1}
-                    style={{ 
-                      resize: 'none', 
-                      overflow: 'hidden', 
-                      minHeight: '50px', 
-                      maxHeight: '150px',
-                      width: '100%',
-                      padding: '12px',
-                      borderRadius: '8px',
-                      border: '1px solid #1e3a5f',
-                      background: 'rgba(11, 31, 58, 0.8)',
-                      color: '#fff',
-                      fontSize: '15px',
-                      fontFamily: 'inherit'
-                    }}
+                    style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }}
                   />
                   <button type="submit" className="btn-admin" style={{ marginTop: '10px' }}>ላክ</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
