@@ -44,7 +44,7 @@ function App() {
   const [studentPassword, setStudentPassword] = useState("");
   const [studentBatch, setStudentBatch] = useState("");
   const [studentSemester, setStudentSemester] = useState("");
-  const [studentYear, setStudentYear] = useState(""); // ✅ አዲስ የተጨመረ
+  const [studentYear, setStudentYear] = useState("");
 
   const [courseCode, setCourseCode] = useState("");
   const [courseName, setCourseName] = useState("");
@@ -70,7 +70,7 @@ function App() {
   const [examCode, setExamCode] = useState("");
   const [examCourse, setExamCourse] = useState("");
   const [examBatch, setExamBatch] = useState("");
-  const [examSemester, setExamSemester] = useState(""); // ✅ አዲስ የተጨመረ
+  const [examSemester, setExamSemester] = useState("");
   const [examDuration, setExamDuration] = useState(30);
   const [examQuestionsText, setExamQuestionsText] = useState("");
   
@@ -80,6 +80,15 @@ function App() {
   const [activeExam, setActiveExam] = useState(null);
   const [studentAnswers, setStudentAnswers] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
+
+  // New States for Grades & Batches
+  const [batchStudents, setBatchStudents] = useState([]);
+  const [selectedBatchForStudents, setSelectedBatchForStudents] = useState("");
+  const [studentGradesList, setStudentGradesList] = useState([]);
+  const [gradeCourseCode, setGradeCourseCode] = useState("");
+  const [gradeMid, setGradeMid] = useState("");
+  const [gradeAssignment, setGradeAssignment] = useState("");
+  const [gradeFinal, setGradeFinal] = useState("");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("ethio_uni_user");
@@ -101,13 +110,13 @@ function App() {
     }
   }, []);
 
-  // Timer ማስኬጃ
+  // Timer
   useEffect(() => {
     if (activeForm === "takeExam" && timeLeft > 0) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
     } else if (timeLeft === 0 && activeForm === "takeExam") {
-      handleSubmitExam(); // ጊዜ ሲያልቅ በራሱ እንዲያስገባ
+      handleSubmitExam();
     }
   }, [timeLeft, activeForm]);
 
@@ -118,9 +127,7 @@ function App() {
       if (data.colleges && data.colleges.length > 0) {
         setDeanCollege(data.colleges[0].college_name);
       }
-    } catch (err) {
-      console.error("Failed to fetch colleges:", err);
-    }
+    } catch (err) { console.error("Failed to fetch colleges:", err); }
   };
 
   const fetchDepartments = async (collegeId) => {
@@ -130,36 +137,28 @@ function App() {
       if (data.departments && data.departments.length > 0) {
         setHeadDept(data.departments[0].dept_name);
       }
-    } catch (err) {
-      console.error("Failed to fetch departments:", err);
-    }
+    } catch (err) { console.error("Failed to fetch departments:", err); }
   };
 
   const fetchCoursesList = async () => {
     try {
       const data = await apiFetch("/api/courses-list");
       setCoursesList(data.courses || []);
-    } catch (err) {
-      console.error("Failed to fetch courses:", err);
-    }
+    } catch (err) { console.error("Failed to fetch courses:", err); }
   };
 
   const fetchTeacherStudents = async (teacherCode) => {
     try {
       const data = await apiFetch(`/api/teacher/students?teacher_id=${teacherCode}`);
       setTeacherStudents(data.students || []);
-    } catch (err) {
-      console.error("Failed to fetch teacher students:", err);
-    }
+    } catch (err) { console.error("Failed to fetch teacher students:", err); }
   };
 
   const fetchChatHistory = async (studentId) => {
     try {
       const data = await apiFetch(`/api/student/chat-history?student_id=${studentId}`);
       setAiChat(data.history || []);
-    } catch (err) {
-      console.error("Failed to fetch chat history:", err);
-    }
+    } catch (err) { console.error("Failed to fetch chat history:", err); }
   };
 
   const handleLogin = async (e) => {
@@ -187,9 +186,7 @@ function App() {
       }
     } catch (err) {
       setError(err.message || "Invalid credentials");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   const handleLogout = () => {
@@ -203,7 +200,6 @@ function App() {
   const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
-
     const userMessage = { role: "user", message: aiQuestion };
     setAiChat([...aiChat, userMessage]);
     setAiQuestion("");
@@ -218,25 +214,17 @@ function App() {
     try {
       const data = await apiFetch("/api/ai/chat", {
         method: "POST",
-        body: JSON.stringify({ 
-          message: userMessage.message,
-          userRole: user.role,
-          userName: user.full_name
-        })
+        body: JSON.stringify({ message: userMessage.message, userRole: user.role, userName: user.full_name })
       });
-      
       const aiResponse = { role: "ai", message: data.reply };
       setAiChat((prev) => [...prev, aiResponse]);
-
       try {
         await apiFetch("/api/student/save-chat", {
           method: "POST",
           body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message })
         });
       } catch (err) { console.error("Failed to save AI chat:", err); }
-    } catch (err) {
-      alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message);
-    }
+    } catch (err) { alert("AI ምላሽ ማግኘት አልተቻለም: " + err.message); }
   };
 
   const handleClearChat = async () => {
@@ -244,9 +232,7 @@ function App() {
     try {
       await apiFetch(`/api/student/chat-history?student_id=${user.user_id}`, { method: "DELETE" });
       setAiChat([]);
-    } catch (err) {
-      alert("ቻት ማጽዳት አልተቻለም: " + err.message);
-    }
+    } catch (err) { alert("ቻት ማጽዳት አልተቻለም: " + err.message); }
   };
 
   const handleTextareaChange = (e) => {
@@ -258,10 +244,7 @@ function App() {
   const handleRegisterDean = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-dean", {
-        method: "POST",
-        body: JSON.stringify({ dean_name: deanName, dean_id: deanId, password: deanPassword, college_name: deanCollege }),
-      });
+      await apiFetch("/api/register-dean", { method: "POST", body: JSON.stringify({ dean_name: deanName, dean_id: deanId, password: deanPassword, college_name: deanCollege }) });
       alert("Dean በተሳካ ሁኔታ ተመዝግቧል!");
       setDeanName(""); setDeanId(""); setDeanPassword(""); setActiveForm("");
     } catch (err) { alert("Dean መመዝገብ አልተቻለም፡ " + err.message); }
@@ -270,49 +253,34 @@ function App() {
   const handleRegisterCollege = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-college", {
-        method: "POST",
-        body: JSON.stringify({ college_name: collegeName }),
-      });
+      await apiFetch("/api/register-college", { method: "POST", body: JSON.stringify({ college_name: collegeName }) });
       alert("ኮሌጅ በተሳካ ሁኔታ ተመዝግቧል!");
-      setCollegeName(""); setActiveForm("");
-      fetchColleges();
+      setCollegeName(""); setActiveForm(""); fetchColleges();
     } catch (err) { alert("ኮሌጅ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterDepartment = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-department", {
-        method: "POST",
-        body: JSON.stringify({ dept_name: deptName, college_id: user.college_id }),
-      });
+      await apiFetch("/api/register-department", { method: "POST", body: JSON.stringify({ dept_name: deptName, college_id: user.college_id }) });
       alert("ዲፓርትመንት በተሳካ ሁኔታ ተመዝግቧል!");
-      setDeptName(""); setActiveForm("");
-      fetchDepartments(user.college_id);
+      setDeptName(""); setActiveForm(""); fetchDepartments(user.college_id);
     } catch (err) { alert("ዲፓርትመንት መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterHead = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-head", {
-        method: "POST",
-        body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_name: headDept, college_id: user.college_id }),
-      });
+      await apiFetch("/api/register-head", { method: "POST", body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_name: headDept, college_id: user.college_id }) });
       alert("Head በተሳካ ሁኔታ ተመዝግቧል!");
-      setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm("");
-      fetchDepartments(user.college_id);
+      setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm(""); fetchDepartments(user.college_id);
     } catch (err) { alert("Head መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleRegisterTeacher = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-teacher", {
-        method: "POST",
-        body: JSON.stringify({ teacher_name: teacherName, teacher_id: teacherId, password: teacherPassword, dept_id: user.dept_id }),
-      });
+      await apiFetch("/api/register-teacher", { method: "POST", body: JSON.stringify({ teacher_name: teacherName, teacher_id: teacherId, password: teacherPassword, dept_id: user.dept_id }) });
       alert("Teacher በተሳካ ሁኔታ ተመዝግቧል!");
       setTeacherName(""); setTeacherId(""); setTeacherPassword(""); setActiveForm("");
     } catch (err) { alert("Teacher መመዝገብ አልተቻለም፡ " + err.message); }
@@ -321,17 +289,9 @@ function App() {
   const handleRegisterStudent = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-student", {
-        method: "POST",
-        body: JSON.stringify({ 
-          student_name: studentName, 
-          student_id: studentId, 
-          password: studentPassword, 
-          dept_id: user.dept_id, 
-          batch: studentBatch, 
-          semester: studentSemester,
-          year: studentYear // ✅ አዲስ የተጨመረ
-        }),
+      await apiFetch("/api/register-student", { 
+        method: "POST", 
+        body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear }) 
       });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
       setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setStudentYear(""); setActiveForm("");
@@ -341,23 +301,16 @@ function App() {
   const handleRegisterCourse = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-course", {
-        method: "POST",
-        body: JSON.stringify({ course_code: courseCode, course_name: courseName, credit_hours: creditHours, dept_id: user.dept_id }),
-      });
+      await apiFetch("/api/register-course", { method: "POST", body: JSON.stringify({ course_code: courseCode, course_name: courseName, credit_hours: creditHours, dept_id: user.dept_id }) });
       alert("ኮርስ በተሳካ ሁኔታ ተመዝግቧል!");
-      setCourseCode(""); setCourseName(""); setCreditHours(""); setActiveForm("");
-      fetchCoursesList();
+      setCourseCode(""); setCourseName(""); setCreditHours(""); setActiveForm(""); fetchCoursesList();
     } catch (err) { alert("ኮርስ መመዝገብ አልተቻለም፡ " + err.message); }
   };
 
   const handleAssignCourse = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/assign-course", {
-        method: "POST",
-        body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id, batch: assignBatch }),
-      });
+      await apiFetch("/api/assign-course", { method: "POST", body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id, batch: assignBatch }) });
       alert("ኮርስ ለመምህር በተሳካ ሁኔታ ተመድቧል!");
       setAssignTeacherId(""); setAssignCourseCode(""); setAssignBatch(""); setActiveForm("");
     } catch (err) { alert("ኮርስ መመደብ አልተቻለም፡ " + err.message); }
@@ -367,18 +320,13 @@ function App() {
     try {
       const data = await apiFetch(`/api/student-grades?dept_id=${user.dept_id}`);
       setGradesList(data.grades || []);
-    } catch (err) {
-      console.error("Failed to fetch grades:", err);
-    }
+    } catch (err) { console.error("Failed to fetch grades:", err); }
   };
 
   const handlePostNews = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/post-news", {
-        method: "POST",
-        body: JSON.stringify({ title: newsTitle, content: newsContent, author: user.full_name }),
-      });
+      await apiFetch("/api/post-news", { method: "POST", body: JSON.stringify({ title: newsTitle, content: newsContent, author: user.full_name }) });
       alert("ማስታወቂያ በተሳካ ሁኔታ ተለቋል!");
       setNewsTitle(""); setNewsContent(""); setActiveForm("");
     } catch (err) { alert("ማስታወቂያ መልቀቅ አልተቻለም፡ " + err.message); }
@@ -387,10 +335,7 @@ function App() {
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/update-profile", {
-        method: "PUT",
-        body: JSON.stringify({ full_name: profileName, password: profilePassword || undefined, user_id: user.user_id }),
-      });
+      await apiFetch("/api/update-profile", { method: "PUT", body: JSON.stringify({ full_name: profileName, password: profilePassword || undefined, user_id: user.user_id }) });
       alert("መረጃዎ በተሳካ ሁኔታ ተስተካክሏል!");
       const updatedUser = { ...user, full_name: profileName };
       localStorage.setItem("ethio_uni_user", JSON.stringify(updatedUser));
@@ -402,9 +347,7 @@ function App() {
     try {
       const data = await apiFetch("/api/users");
       setUsersList(data.users || []);
-    } catch (err) {
-      console.error("Failed to fetch users:", err);
-    }
+    } catch (err) { console.error("Failed to fetch users:", err); }
   };
 
   const handleDeleteUser = async (userId) => {
@@ -413,33 +356,19 @@ function App() {
       await apiFetch(`/api/users/${userId}`, { method: "DELETE" });
       alert("ተጠቃሚው በተሳካ ሁኔታ ተጠፍቷል!");
       fetchUsers();
-    } catch (err) {
-      alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message);
-    }
+    } catch (err) { alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message); }
   };
 
   // --- EXAM FUNCTIONS ---
   const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
-      const questionsArray = examQuestionsText
-        .split(/[\n|]+/) 
-        .map(q => q.trim())
-        .filter(q => q !== "");
-
+      const questionsArray = examQuestionsText.split(/[\n|]+/).map(q => q.trim()).filter(q => q !== "");
       if (questionsArray.length === 0) return alert("እባክህ ቢያንስ አንድ ጥያቄ አስገባ።");
 
       await apiFetch("/api/teacher/create-exam", {
         method: "POST",
-        body: JSON.stringify({ 
-          course_code: examCourse, 
-          verification_code: examCode, 
-          teacher_id: user.institution_id,
-          batch: examBatch,
-          semester: examSemester, // ✅ አዲስ የተጨመረ
-          duration: Number(examDuration),
-          questions: questionsArray
-        }),
+        body: JSON.stringify({ course_code: examCourse, verification_code: examCode, teacher_id: user.institution_id, batch: examBatch, semester: examSemester, duration: Number(examDuration), questions: questionsArray }),
       });
       alert("ፈተናው በተካካ ሁኔታ ተፈጥሯል!");
       setExamCode(""); setExamCourse(""); setExamBatch(""); setExamSemester(""); setExamQuestionsText(""); setActiveForm("");
@@ -473,6 +402,31 @@ function App() {
     } catch (err) { alert("ስህተት: " + err.message); }
   };
 
+  // --- GRADE FUNCTIONS ---
+  const fetchStudentsByBatch = async (batch) => {
+    try {
+      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}`);
+      setBatchStudents(data.students || []);
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  const fetchStudentGrades = async () => {
+    try {
+      const data = await apiFetch(`/api/student/grades?student_id=${user.institution_id}`);
+      setStudentGradesList(data.grades || []);
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
+  const handleAddGrade = async (studentId) => {
+    try {
+      await apiFetch("/api/teacher/add-grade", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, course_code: gradeCourseCode, mid: gradeMid, assignment: gradeAssignment, final: gradeFinal }),
+      });
+      alert("ውጤት በተሳካ ሁኔታ ተመዝግቧል!");
+    } catch (err) { alert("ስህተት: " + err.message); }
+  };
+
   return (
     <div>
       <nav className="navbar">
@@ -500,9 +454,7 @@ function App() {
             <div className="hero-content">
               <h1>Welcome to Injibara University</h1>
               <p>Explore Your Creative Potentials! Your gateway to academic excellence, AI assistance, and digital campus life.</p>
-              {!user && (
-                <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>
-              )}
+              {!user && <button className="btn-hero" onClick={() => setPage("login")}>Get Started</button>}
             </div>
           </section>
 
@@ -601,32 +553,19 @@ function App() {
 
             <form onSubmit={handleLogin} className="dark-form">
               {error && <div className="error-text-dark">{error}</div>}
-              
               <div className="form-group-dark">
                 <label>Student ID / Staff Code</label>
                 <input type="text" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. STU001" required />
               </div>
-              
               <div className="form-group-dark">
                 <label>Password</label>
                 <div className="password-input-wrapper">
-                  <input 
-                    type={showPassword ? "text" : "password"} 
-                    value={password} 
-                    onChange={(e) => setPassword(e.target.value)} 
-                    placeholder="••••••••" 
-                    required 
-                  />
-                  <button 
-                    type="button" 
-                    className="password-toggle-btn" 
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
+                  <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                  <button type="button" className="password-toggle-btn" onClick={() => setShowPassword(!showPassword)}>
                     {showPassword ? "👁️" : "🙈"}
                   </button>
                 </div>
               </div>
-              
               <button type="submit" className="btn-submit-dark" disabled={loading}>
                 {loading ? "Signing in..." : "Sign In"}
               </button>
@@ -639,27 +578,12 @@ function App() {
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
           <div className="dashboard-content">
-            <div 
-              className="welcome-card" 
-              onClick={() => setShowActions(!showActions)}
-              style={{ 
-                cursor: 'pointer', transition: 'all 0.3s ease', background: 'rgba(6, 21, 46, 0.9)',
-                border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)',
-                borderRadius: '20px', padding: '40px', textAlign: 'center', maxWidth: '800px', margin: '0 auto'
-              }}
-            >
-              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>
-                እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}
-              </h1>
-              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>
-                ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}
-              </h2>
+            <div className="welcome-card" onClick={() => setShowActions(!showActions)}
+              style={{ cursor: 'pointer', transition: 'all 0.3s ease', background: 'rgba(6, 21, 46, 0.9)', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', borderRadius: '20px', padding: '40px', textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
+              <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}</h1>
+              <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}</h2>
               
-              {!showActions && (
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>
-                  (ተግባራትን ለማየት እዚህ ይጫኑ)
-                </p>
-              )}
+              {!showActions && <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>(ተግባራትን ለማየት እዚህ ይጫኑ)</p>}
               
               {showActions && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
@@ -697,7 +621,8 @@ function App() {
                   {user.role === "teacher" && (
                     <>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("teacherStudents"); fetchTeacherStudents(user.institution_id); }}>My Students</button>
-                      <button className="dash-action-btn" onClick={() => alert("Manage Grades")}>Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("viewStudentsByBatch")}>View Students by Batch</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("addGrades")}>Add/Manage Grades</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("createExam")}>Create Exam</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
@@ -706,7 +631,7 @@ function App() {
                     <>
                       <button className="dash-action-btn" onClick={() => setActiveForm("aiChat")}>AI ረዳት</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("examVerification")}>Online Exam</button>
-                      <button className="dash-action-btn" onClick={() => alert("Score / Grade")}>Score / Grade</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("viewMyGrades"); fetchStudentGrades(); }}>My Grades</button>
                       <button className="dash-action-btn" onClick={() => window.open("https://t.me/ethio_uni_hub_1483_bot", "_blank")}>Telegram Link</button>
                     </>
                   )}
@@ -718,9 +643,7 @@ function App() {
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
-                  <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>
-                    ቻት አጽዳ
-                  </button>
+                  <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>ቻት አጽዳ</button>
                 </div>
                 
                 <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '20px', padding: '15px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
@@ -734,14 +657,8 @@ function App() {
                 </div>
                 
                 <form onSubmit={handleAskAI} className="admin-form">
-                  <textarea 
-                    placeholder="ጥያቄህን ጻፍ..." 
-                    value={aiQuestion} 
-                    onChange={handleTextareaChange} 
-                    required 
-                    rows={1}
-                    style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }}
-                  />
+                  <textarea placeholder="ጥያቄህን ጻፍ..." value={aiQuestion} onChange={handleTextareaChange} required rows={1}
+                    style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }} />
                   <button type="submit" className="btn-admin" style={{ marginTop: '10px' }}>ላክ</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
                 </form>
@@ -756,9 +673,7 @@ function App() {
                   <input type="text" placeholder="Dean ID (e.g. DEAN001)" value={deanId} onChange={(e) => setDeanId(e.target.value)} required />
                   <input type="password" placeholder="Password" value={deanPassword} onChange={(e) => setDeanPassword(e.target.value)} required />
                   <select value={deanCollege} onChange={(e) => setDeanCollege(e.target.value)}>
-                    {collegesList.map((c) => (
-                      <option key={c.college_id} value={c.college_name}>{c.college_name}</option>
-                    ))}
+                    {collegesList.map((c) => <option key={c.college_id} value={c.college_name}>{c.college_name}</option>)}
                   </select>
                   <button type="submit" className="btn-admin">Register Dean</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
@@ -797,9 +712,7 @@ function App() {
                   <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
                   <select value={headDept} onChange={(e) => setHeadDept(e.target.value)} required>
                     <option value="">Select Department</option>
-                    {departmentsList.map((d) => (
-                      <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>
-                    ))}
+                    {departmentsList.map((d) => <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>)}
                   </select>
                   <button type="submit" className="btn-admin">Register Head</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
@@ -1106,6 +1019,107 @@ function App() {
                 <h3 style={{ color: '#facc15' }}>System Settings</h3>
                 <p>System configurations will appear here (Coming Soon).</p>
                 <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {/* --- NEW UI FOR TEACHER: View Students by Batch --- */}
+            {activeForm === "viewStudentsByBatch" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>View Students by Batch</h3>
+                <select onChange={(e) => { setSelectedBatchForStudents(e.target.value); fetchStudentsByBatch(e.target.value); }} className="admin-form">
+                  <option value="">Select Batch</option>
+                  <option value="Batch 1">Batch 1</option>
+                  <option value="Batch 2">Batch 2</option>
+                  <option value="Batch 3">Batch 3</option>
+                </select>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', marginTop: '20px' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Batch</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {batchStudents.map((s) => (
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{s.institution_id}</td>
+                        <td style={{ padding: '10px' }}>{s.full_name}</td>
+                        <td style={{ padding: '10px' }}>{s.batch}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {/* --- NEW UI FOR TEACHER: Add/Manage Grades --- */}
+            {activeForm === "addGrades" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>Add/Manage Grades</h3>
+                <input type="text" placeholder="Course Code" value={gradeCourseCode} onChange={(e) => setGradeCourseCode(e.target.value)} className="admin-form" style={{ marginBottom: '15px' }} />
+                
+                <select onChange={(e) => { setSelectedBatchForStudents(e.target.value); fetchStudentsByBatch(e.target.value); }} className="admin-form" style={{ marginBottom: '15px' }}>
+                  <option value="">Select Batch</option>
+                  <option value="Batch 1">Batch 1</option>
+                  <option value="Batch 2">Batch 2</option>
+                  <option value="Batch 3">Batch 3</option>
+                </select>
+
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Mid</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Assignment</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Final</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {batchStudents.map((s) => (
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{s.institution_id}</td>
+                        <td style={{ padding: '10px' }}>{s.full_name}</td>
+                        <td style={{ padding: '10px' }}><input type="number" placeholder="0" onChange={(e) => setGradeMid(e.target.value)} style={{ width: '60px' }} /></td>
+                        <td style={{ padding: '10px' }}><input type="number" placeholder="0" onChange={(e) => setGradeAssignment(e.target.value)} style={{ width: '60px' }} /></td>
+                        <td style={{ padding: '10px' }}><input type="number" placeholder="0" onChange={(e) => setGradeFinal(e.target.value)} style={{ width: '60px' }} /></td>
+                        <td style={{ padding: '10px' }}><button onClick={() => handleAddGrade(s.institution_id)} style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '5px 10px', borderRadius: '5px', cursor: 'pointer' }}>Save</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
+            {/* --- NEW UI FOR STUDENT: View My Grades --- */}
+            {activeForm === "viewMyGrades" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>My Grades</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', marginTop: '20px' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Course</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Mid</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Assignment</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Final</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {studentGradesList.map((g, i) => (
+                      <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{g.course_code}</td>
+                        <td style={{ padding: '10px' }}>{g.mid}</td>
+                        <td style={{ padding: '10px' }}>{g.assignment}</td>
+                        <td style={{ padding: '10px' }}>{g.final}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
 
