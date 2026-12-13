@@ -243,7 +243,7 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-// 13. ተማሪው ፈተናውን እንዲከፍት (Batch እና Semester አጣርቶ)
+// 13. ተማሪው ፈተናውን እንዲከፍት (የተሻሻለ)
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
