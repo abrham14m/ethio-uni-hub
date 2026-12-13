@@ -55,7 +55,7 @@ app.post("/api/ai/chat", async (req, res) => {
 
     const prompt = `You are the AI assistant for Injibara University (INU). Answer clearly and accurately. Question: ${message}`;
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
