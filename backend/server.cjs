@@ -502,6 +502,11 @@ app.get("/api/teacher/students", async (req, res) => {
 });
 
 // ሰርቨር ማስጀመር
+// Auto-fix DB table on startup
+pool.query("ALTER TABLE news MODIFY title TEXT")
+  .then(() => console.log("✅ Database title column updated to TEXT"))
+  .catch(err => console.log("⚠️ DB Notice:", err.message));
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
