@@ -758,6 +758,10 @@ app.get("/api/student/files", async (req, res) => {
 
 
 // AI Chat endpoint with Google Search Grounding
+
+
+
+// AI Chat endpoint with Google Search Grounding
 app.post("/api/student/ask-ai", async (req, res) => {
   try {
     const { question } = req.body;
@@ -768,7 +772,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
     
     // የ Google Search Grounding መሳሪያን በመጠቀም ሞዴሉ በራሱ ፈልጎ እንዲያመጣ
     const prompt = "You are the official AI assistant for Injibara University (INU). " +
-      "Search for accurate and up-to-date information about Injibara University from the web, especially from its official website (https://www.inu.edu.et/), official Facebook page, and official Telegram channel. " +
+      "Search for accurate and up-to-date information about Injibara University from the web. " +
       "Answer the following question based on your search results. " +
       "If you cannot find a reliable answer, say you don't have that specific information. " +
       "Question: " + question;
@@ -778,7 +782,7 @@ app.post("/api/student/ask-ai", async (req, res) => {
       tools: [{ google_search: {} }]  // <-- የ Google Search Grounding መሳሪያ
     };
 
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + apiKey;
 
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt++) {
