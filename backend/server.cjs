@@ -594,11 +594,15 @@ app.post("/api/teacher/add-grade", async (req, res) => {
 
 
 // ================= TELEGRAM BOT API =================
+
+
+
+// ================= TELEGRAM BOT API =================
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
     
-    // ተማሪውን በ institution_id ፈልግ
+    // ተማሪውን በ institution_id ፈልግ (ለምሳሌ s1234)
     const [users] = await pool.query(
       "SELECT user_id, full_name, institution_id FROM users WHERE institution_id = ? AND role = 'student'",
       [student_id]
@@ -608,9 +612,9 @@ app.post("/api/telegram/student-grades", async (req, res) => {
       return res.status(404).json({ error: "Student not found." });
     }
 
-    // የተማሪውን ውጤት ፈልግ (course_code ካለ በእሱ ጣራ)
+    // የተማሪውን ውጤት ፈልግ (student_id አሁን VARCHAR ስለሆነ በ institution_id ተጠቀም)
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
-    let params = [student_id];
+    let params = [student_id]; // እዚህ student_id ማለት institution_id ነው
     
     if (course_code) {
       query += " AND course_code = ?";
