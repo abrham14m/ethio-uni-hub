@@ -244,26 +244,7 @@ app.post("/api/student/submit-exam", async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed to submit exam." }); }
 });
 
-app.post("/api/teacher/add-grade", async (req, res) => {
-  try {
-    const { student_id, course_code, mid, assignment, final } = req.body;
-    
-    // የተማሪውን user_id ፈልግ (student_id ማለት institution_id ነው)
-    const [users] = await pool.query("SELECT user_id FROM users WHERE institution_id = ?", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-    
-    const studentUserId = users[0].user_id;
-    
-    const [existing] = await pool.query("SELECT * FROM grades WHERE student_id = ? AND course_code = ?", [studentUserId, course_code]);
-    
-    if (existing.length > 0) {
-      await pool.query("UPDATE grades SET mid = ?, assignment = ?, final = ? WHERE student_id = ? AND course_code = ?", [mid, assignment, final, studentUserId, course_code]);
-    } else {
-      await pool.query("INSERT INTO grades (student_id, course_code, mid, assignment, final) VALUES (?, ?, ?, ?, ?)", [studentUserId, course_code, mid, assignment, final]);
-    }
-    res.json({ message: "Grade added!" });
-  } catch (err) { res.status(500).json({ error: "Failed to add grade." }); }
-});
+
 
 app.get("/api/student/grades", async (req, res) => {
   try {
@@ -569,6 +550,50 @@ app.listen(PORT, () => {
 
 
 // ================= TELEGRAM BOT API =================
+
+
+
+
+
+
+
+
+app.post("/api/teacher/add-grade", async (req, res) => {
+  try {
+    const { student_id, course_code, mid, assignment, final } = req.body;
+    
+    // የተማሪውን መለያ (institution_id) በቀጥታ ተጠቀም
+    if (!student_id || !course_code) {
+      return res.status(400).json({ error: "Student ID and Course Code are required." });
+    }
+
+    // ውጤቱ አስቀድሞ መኖሩን ፈትሽ
+    const [existing] = await pool.query(
+      "SELECT * FROM grades WHERE student_id = ? AND course_code = ?", 
+      [student_id, course_code]
+    );
+    
+    if (existing.length > 0) {
+      await pool.query(
+        "UPDATE grades SET mid = ?, assignment = ?, final = ? WHERE student_id = ? AND course_code = ?", 
+        [mid, assignment, final, student_id, course_code]
+      );
+    } else {
+      await pool.query(
+        "INSERT INTO grades (student_id, course_code, mid, assignment, final) VALUES (?, ?, ?, ?, ?)", 
+        [student_id, course_code, mid, assignment, final]
+      );
+    }
+    
+    res.json({ message: "Grade added successfully!" });
+  } catch (err) {
+    console.error("Add grade error:", err);
+    res.status(500).json({ error: "Failed to add grade: " + err.message });
+  }
+});
+
+
+// ================= TELEGRAM BOT API =================
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
@@ -583,11 +608,9 @@ app.post("/api/telegram/student-grades", async (req, res) => {
       return res.status(404).json({ error: "Student not found." });
     }
 
-    const studentUserId = users[0].user_id;
-
     // የተማሪውን ውጤት ፈልግ (course_code ካለ በእሱ ጣራ)
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
-    let params = [studentUserId];
+    let params = [student_id];
     
     if (course_code) {
       query += " AND course_code = ?";
@@ -606,6 +629,4 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
-
-
 
