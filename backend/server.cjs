@@ -396,32 +396,7 @@ app.get("/api/student-grades", async (req, res) => {
 
 // ================= TELEGRAM BOT API =================
 
-app.post("/api/telegram/student-grades", async (req, res) => {
-  try {
-    const { student_id, course_code } = req.body;
-    
-    const [users] = await pool.query("SELECT full_name FROM users WHERE institution_id = ? AND role = 'student'", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
-    let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
-    let params = [student_id];
-    if (course_code) {
-      query += " AND course_code = ?";
-      params.push(course_code);
-    }
-
-    const [grades] = await pool.query(query, params);
-
-    if (grades.length === 0) {
-      return res.status(404).json({ error: "No grades found for this student/course." });
-    }
-
-    res.json({ success: true, student: users[0], grades });
-  } catch (err) {
-    console.error("Telegram student grades error:", err);
-    res.status(500).json({ error: "Failed to fetch student grades." });
-  }
-});
 
 // ================= TELEGRAM BOT INTEGRATION =================
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -449,6 +424,9 @@ async function tgApi(method, payload) {
 
 
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -459,18 +437,19 @@ async function handleUpdate(update) {
     await tgApi("sendMessage", { 
       chat_id: chatId, 
       text: "እንኳን ደህና መጡ ወደ INU ረዳት Bot!\n\n" +
-            "1. የተማሪ መታወቂያዎን (ID) በመላክ ውጤትዎን ማየት ይችላሉ።\n" +
-            "2. ስለ Injibara University ማንኛውንም ጥያቄ መጠየቅ ይችላሉ።" 
+            "1. የተማሪ መታወቂያዎን (ID) ብቻ በመላክ ሁሉንም ውጤቶችዎን ማየት ይችላሉ።\n" +
+            "2. የኮርስ ኮድ እና መታወቂያ በመላክ (ለምሳሌ: CS101 s1234) የተወሰነ ኮርስ ውጤት ማየት ይችላሉ።\n" +
+            "3. ስለ Injibara University ማንኛውንም ጥያቄ መጠየቅ ይችላሉ።" 
     });
     return;
   }
 
   await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
 
-  // 1. ተማሪ ID መሆኑን ፈትሽ
-  const isStudentId = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
+  // 1. የተማሪ መለያ ብቻ ከሆነ (ለምሳሌ: s1234)
+  const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
   
-  if (isStudentId) {
+  if (isStudentIdOnly) {
     try {
       const res = await fetch(API_BASE + "/telegram/student-grades", {
         method: "POST",
@@ -480,7 +459,7 @@ async function handleUpdate(update) {
       const data = await res.json();
       
       if (data.success) {
-        let reply = "ሰላም " + data.student.full_name + "!\n\n📚 የውጤትህ ማጠቃለያ፦\n\n";
+        let reply = "ሰላም " + data.student.full_name + "!\n\n📚 ሁሉም ውጤቶችህ፦\n\n";
         if (data.grades.length > 0) {
           data.grades.forEach(g => {
             reply += "📖 " + g.course_code + ":\n   መሀል: " + g.mid + " | ስራ: " + g.assignment + " | ፍጻሜ: " + g.final + "\n\n";
@@ -499,7 +478,37 @@ async function handleUpdate(update) {
     }
   }
 
-  // 2. ስለ INU ጥያቄ ከሆነ AI ረዳቱን ተጠቀም
+  // 2. የኮርስ ኮድ እና መለያ ከሆነ (ለምሳሌ: CS101 s1234)
+  const parts = text.split(" ");
+  if (parts.length === 2) {
+    const courseCode = parts[0];
+    const studentId = parts[1];
+    
+    try {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId, course_code: courseCode })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        let reply = "ሰላም " + data.student.full_name + "!\n\n📚 የ " + courseCode + " ውጤት፦\n\n";
+        data.grades.forEach(g => {
+          reply += "📖 " + g.course_code + ":\n   መሀል: " + g.mid + " | ስራ: " + g.assignment + " | ፍጻሜ: " + g.final + "\n";
+        });
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ ወይም የኮርስ ኮድ አልተገኘም።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot error:", err);
+    }
+  }
+
+  // 3. ስለ INU ጥያቄ ከሆነ AI ረዳቱን ተጠቀም
   try {
     const res = await fetch(API_BASE + "/ai/chat", {
       method: "POST",
@@ -536,6 +545,49 @@ async function startPolling() {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
+});
+
+
+
+// ================= TELEGRAM BOT API =================
+
+
+
+// ================= TELEGRAM BOT API =================
+app.post("/api/telegram/student-grades", async (req, res) => {
+  try {
+    const { student_id, course_code } = req.body;
+    
+    // ተማሪውን በ institution_id ፈልግ
+    const [users] = await pool.query(
+      "SELECT user_id, full_name FROM users WHERE institution_id = ? AND role = 'student'",
+      [student_id]
+    );
+    
+    if (users.length === 0) {
+      return res.status(404).json({ error: "Student not found." });
+    }
+
+    // የተማሪውን ውጤት ፈልግ (course_code ካለ በእሱ ጣራ)
+    let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
+    let params = [student_id];
+    
+    if (course_code) {
+      query += " AND course_code = ?";
+      params.push(course_code);
+    }
+
+    const [grades] = await pool.query(query, params);
+
+    if (grades.length === 0) {
+      return res.status(404).json({ error: "No grades found for this student/course." });
+    }
+
+    res.json({ success: true, student: users[0], grades });
+  } catch (err) {
+    console.error("Telegram student grades error:", err);
+    res.status(500).json({ error: "Failed to fetch student grades." });
+  }
 });
 
 
