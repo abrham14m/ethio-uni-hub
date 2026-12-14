@@ -247,12 +247,19 @@ app.post("/api/student/submit-exam", async (req, res) => {
 app.post("/api/teacher/add-grade", async (req, res) => {
   try {
     const { student_id, course_code, mid, assignment, final } = req.body;
-    const [existing] = await pool.query("SELECT * FROM grades WHERE student_id = ? AND course_code = ?", [student_id, course_code]);
+    
+    // የተማሪውን user_id ፈልግ (student_id ማለት institution_id ነው)
+    const [users] = await pool.query("SELECT user_id FROM users WHERE institution_id = ?", [student_id]);
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
+    
+    const studentUserId = users[0].user_id;
+    
+    const [existing] = await pool.query("SELECT * FROM grades WHERE student_id = ? AND course_code = ?", [studentUserId, course_code]);
     
     if (existing.length > 0) {
-      await pool.query("UPDATE grades SET mid = ?, assignment = ?, final = ? WHERE student_id = ? AND course_code = ?", [mid, assignment, final, student_id, course_code]);
+      await pool.query("UPDATE grades SET mid = ?, assignment = ?, final = ? WHERE student_id = ? AND course_code = ?", [mid, assignment, final, studentUserId, course_code]);
     } else {
-      await pool.query("INSERT INTO grades (student_id, course_code, mid, assignment, final) VALUES (?, ?, ?, ?, ?)", [student_id, course_code, mid, assignment, final]);
+      await pool.query("INSERT INTO grades (student_id, course_code, mid, assignment, final) VALUES (?, ?, ?, ?, ?)", [studentUserId, course_code, mid, assignment, final]);
     }
     res.json({ message: "Grade added!" });
   } catch (err) { res.status(500).json({ error: "Failed to add grade." }); }
@@ -427,6 +434,9 @@ async function tgApi(method, payload) {
 
 
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -446,7 +456,7 @@ async function handleUpdate(update) {
 
   await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
 
-  // 1. የተማሪ መለያ ብቻ ከሆነ (ለምሳሌ: s1234)
+  // 1. የተማሪ መለያ ብቻ ከሆነ
   const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
   
   if (isStudentIdOnly) {
@@ -478,7 +488,7 @@ async function handleUpdate(update) {
     }
   }
 
-  // 2. የኮርስ ኮድ እና መለያ ከሆነ (ለምሳሌ: CS101 s1234)
+  // 2. የኮርስ ኮድ እና መለያ ከሆነ
   const parts = text.split(" ");
   if (parts.length === 2) {
     const courseCode = parts[0];
@@ -554,13 +564,18 @@ app.listen(PORT, () => {
 
 
 // ================= TELEGRAM BOT API =================
+
+
+
+
+// ================= TELEGRAM BOT API =================
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
     
     // ተማሪውን በ institution_id ፈልግ
     const [users] = await pool.query(
-      "SELECT user_id, full_name FROM users WHERE institution_id = ? AND role = 'student'",
+      "SELECT user_id, full_name, institution_id FROM users WHERE institution_id = ? AND role = 'student'",
       [student_id]
     );
     
@@ -568,9 +583,11 @@ app.post("/api/telegram/student-grades", async (req, res) => {
       return res.status(404).json({ error: "Student not found." });
     }
 
+    const studentUserId = users[0].user_id;
+
     // የተማሪውን ውጤት ፈልግ (course_code ካለ በእሱ ጣራ)
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
-    let params = [student_id];
+    let params = [studentUserId];
     
     if (course_code) {
       query += " AND course_code = ?";
@@ -589,5 +606,6 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
