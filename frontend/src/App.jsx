@@ -149,7 +149,7 @@ function App() {
       const data = await apiFetch("/api/dean/departments?college_id=" + collegeId);
       setDepartmentsList(data.departments || []);
       if (data.departments && data.departments.length > 0) {
-        setHeadDept(data.departments[0].dept_name);
+        setHeadDept(data.departments[0].dept_id); // dept_id እንዲያስቀምጥ ተስተካክሏል
       }
     } catch (err) { 
       console.error("Failed to fetch departments:", err); 
@@ -271,7 +271,7 @@ function App() {
   const handleRegisterHead = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-head", { method: "POST", body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_name: headDept, college_id: user.college_id }) });
+      await apiFetch("/api/register-head", { method: "POST", body: JSON.stringify({ head_name: headName, head_id: headId, password: headPassword, dept_id: headDept, college_id: user.college_id }) });
       alert("Head በተሳካ ሁኔታ ተመዝግቧል!");
       setHeadName(""); setHeadId(""); setHeadPassword(""); setHeadDept(""); setActiveForm(""); fetchDepartments(user.college_id);
     } catch (err) { alert("Head መመዝገብ አልተቻለም፡ " + err.message); }
@@ -707,7 +707,9 @@ function App() {
                   <input type="password" placeholder="Password" value={headPassword} onChange={(e) => setHeadPassword(e.target.value)} required />
                   <select value={headDept} onChange={(e) => setHeadDept(e.target.value)} required>
                     <option value="">Select Department</option>
-                    {departmentsList.map((d) => <option key={d.dept_id} value={d.dept_name}>{d.dept_name}</option>)}
+                    {departmentsList.map((d) => (
+                      <option key={d.dept_id} value={d.dept_id}>{d.dept_name}</option>
+                    ))}
                   </select>
                   <button type="submit" className="btn-admin">Register Head</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
@@ -1219,6 +1221,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

@@ -294,25 +294,31 @@ app.post("/api/register-department", async (req, res) => {
 
 app.post("/api/register-head", async (req, res) => {
   try {
-    const { head_name, head_id, password, dept_name, college_id } = req.body;
+    const { head_name, head_id, password, dept_id, college_id } = req.body;
     
-    const [existingDept] = await pool.query("SELECT * FROM departments WHERE dept_name = ? AND head_id IS NOT NULL", [dept_name]);
-    if (existingDept.length > 0) return res.status(400).json({ error: "This department already has a Head." });
-
-    const [deptResult] = await pool.query(
-      "INSERT INTO departments (dept_name, college_id, head_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE head_id = VALUES(head_id)",
-      [dept_name, college_id, head_id]
-    );
-
-    let deptId = deptResult.insertId;
-    if (deptResult.affectedRows === 0) {
-      const [dep] = await pool.query("SELECT dept_id FROM departments WHERE dept_name = ?", [dept_name]);
-      deptId = dep[0].dept_id;
+    if (!dept_id) {
+      return res.status(400).json({ error: "Department ID is required." });
     }
 
+    // ዲፓርትመንቱ አስቀድሞ ሄድ እንዳለው ማረጋገጥ
+    const [existingDept] = await pool.query(
+      "SELECT * FROM departments WHERE dept_id = ? AND head_id IS NOT NULL", 
+      [dept_id]
+    );
+    if (existingDept.length > 0) {
+      return res.status(400).json({ error: "This department already has a Head." });
+    }
+
+    // የዲፓርትመንቱን ሄድ ማዘመን
+    await pool.query(
+      "UPDATE departments SET head_id = ? WHERE dept_id = ?",
+      [head_id, dept_id]
+    );
+
+    // የተጠቃሚውን መለያ መፍጠር
     await pool.query(
       "INSERT INTO users (institution_id, full_name, role, dept_id, college_id, password_hash) VALUES (?, ?, 'head', ?, ?, ?)",
-      [head_id, head_name, deptId, college_id, password]
+      [head_id, head_name, dept_id, college_id, password]
     );
 
     res.json({ message: "Head registered successfully!" });
@@ -649,5 +655,6 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
