@@ -418,6 +418,9 @@ async function tgApi(method, payload) {
 
 
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -437,7 +440,7 @@ async function handleUpdate(update) {
 
   await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
 
-  // 1. የተማሪ መለያ ብቻ ከሆነ
+  // 1. የተማሪ መለያ ብቻ ከሆነ (ለምሳሌ s1234)
   const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
   
   if (isStudentIdOnly) {
@@ -469,7 +472,7 @@ async function handleUpdate(update) {
     }
   }
 
-  // 2. የኮርስ ኮድ እና መለያ ከሆነ
+  // 2. የኮርስ ኮድ እና መለያ ከሆነ (ለምሳሌ DS001 s1234)
   const parts = text.split(" ");
   if (parts.length === 2) {
     const courseCode = parts[0];
@@ -598,11 +601,15 @@ app.post("/api/teacher/add-grade", async (req, res) => {
 
 
 // ================= TELEGRAM BOT API =================
+
+
+
+// ================= TELEGRAM BOT API =================
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
     
-    // ተማሪውን በ institution_id ፈልግ (ለምሳሌ s1234)
+    // የተማሪውን መረጃ ፈልግ
     const [users] = await pool.query(
       "SELECT user_id, full_name, institution_id FROM users WHERE institution_id = ? AND role = 'student'",
       [student_id]
@@ -612,9 +619,9 @@ app.post("/api/telegram/student-grades", async (req, res) => {
       return res.status(404).json({ error: "Student not found." });
     }
 
-    // የተማሪውን ውጤት ፈልግ (student_id አሁን VARCHAR ስለሆነ በ institution_id ተጠቀም)
+    // ውጤቱን ፈልግ (student_id በ grades ሠንጠረዥ ውስጥ ያለው ትክክለኛው መለያ ነው)
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
-    let params = [student_id]; // እዚህ student_id ማለት institution_id ነው
+    let params = [student_id];
     
     if (course_code) {
       query += " AND course_code = ?";
@@ -624,7 +631,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     const [grades] = await pool.query(query, params);
 
     if (grades.length === 0) {
-      return res.status(404).json({ error: "No grades found for this student/course." });
+      return res.status(404).json({ error: "No grades found." });
     }
 
     res.json({ success: true, student: users[0], grades });
@@ -633,4 +640,5 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
