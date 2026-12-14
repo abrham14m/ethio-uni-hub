@@ -421,6 +421,9 @@ async function tgApi(method, payload) {
 
 
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -432,7 +435,7 @@ async function handleUpdate(update) {
       chat_id: chatId, 
       text: "እንኳን ደህና መጡ ወደ INU ረዳት Bot!\n\n" +
             "1. የተማሪ መታወቂያዎን (ID) ብቻ በመላክ ሁሉንም ውጤቶችዎን ማየት ይችላሉ።\n" +
-            "2. የኮርስ ኮድ እና መታወቂያ በመላክ (ለምሳሌ: CS101 s1234) የተወሰነ ኮርስ ውጤት ማየት ይችላሉ።\n" +
+            "2. የኮርስ ኮድ እና መታወቂያ በመላክ (ለምሳሌ: DS001 s1234) የተወሰነ ኮርስ ውጤት ማየት ይችላሉ።\n" +
             "3. ስለ Injibara University ማንኛውንም ጥያቄ መጠየቅ ይችላሉ።" 
     });
     return;
@@ -605,6 +608,11 @@ app.post("/api/teacher/add-grade", async (req, res) => {
 
 
 // ================= TELEGRAM BOT API =================
+
+
+
+
+// ================= TELEGRAM BOT API =================
 app.post("/api/telegram/student-grades", async (req, res) => {
   try {
     const { student_id, course_code } = req.body;
@@ -619,19 +627,20 @@ app.post("/api/telegram/student-grades", async (req, res) => {
       return res.status(404).json({ error: "Student not found." });
     }
 
-    // ውጤቱን ፈልግ (student_id በ grades ሠንጠረዥ ውስጥ ያለው ትክክለኛው መለያ ነው)
+    // ውጤቱን ፈልግ
     let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
     let params = [student_id];
     
-    if (course_code) {
+    // ኮርስ ኮድ ካለ በእሱ ጣራ
+    if (course_code && course_code.trim() !== "") {
       query += " AND course_code = ?";
-      params.push(course_code);
+      params.push(course_code.trim());
     }
 
     const [grades] = await pool.query(query, params);
 
     if (grades.length === 0) {
-      return res.status(404).json({ error: "No grades found." });
+      return res.status(404).json({ error: "No grades found for this student/course." });
     }
 
     res.json({ success: true, student: users[0], grades });
