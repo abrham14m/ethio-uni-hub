@@ -443,6 +443,9 @@ async function tgApi(method, payload) {
   }
 }
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -450,36 +453,60 @@ async function handleUpdate(update) {
   const text = msg.text.trim();
 
   if (text === "/start") {
-    await tgApi("sendMessage", { chat_id: chatId, text: "እንኳን ደህና መጡ! እባክዎ የተማሪ መታወቂያዎን (ID) ያስገቡ።" });
+    await tgApi("sendMessage", { 
+      chat_id: chatId, 
+      text: "እንኳን ደህና መጡ ወደ INU ረዳት Bot!\n\n" +
+            "1. የተማሪ መታወቂያዎን (ID) በመላክ ውጤትዎን ማየት ይችላሉ።\n" +
+            "2. ስለ Injibara University ማንኛውንም ጥያቄ መጠየቅ ይችላሉ።" 
+    });
     return;
   }
 
   await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
 
+  // 1. ተማሪ ID መሆኑን ፈትሽ
+  const isStudentId = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
+  
+  if (isStudentId) {
+    try {
+      const res = await fetch(${API_BASE}/telegram/student-grades, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: text })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        let reply = ሰላም !\n\n📚 የውጤትህ ማጠቃለያ፦\n\n;
+        if (data.grades.length > 0) {
+          data.grades.forEach(g => {
+            reply += 📖 :\n   መሀል:  | ስራ:  | ፍጻሜ: \n\n;
+          });
+        } else {
+          reply += "ምንም ውጤት አልተመዘገበም።";
+        }
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም። እባክዎ በትክክል ያስገቡ ወይም ስለ INU ጥያቄ ይጠይቁ።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot error:", err);
+    }
+  }
+
+  // 2. ስለ INU ጥያቄ ከሆነ AI ረዳቱን ተጠቀም
   try {
-    const res = await fetch(`${API_BASE}/telegram/student-grades`, {
+    const res = await fetch(${API_BASE}/ai/chat, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ student_id: text })
+      body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" })
     });
-    
     const data = await res.json();
-    
-    if (data.success) {
-      let reply = `ሰላም ${data.student.full_name}!\n\n📚 **ውጤትህ**\n\n`;
-      if (data.grades.length > 0) {
-        data.grades.forEach(g => {
-          reply += `- ${g.course_code}: Mid: ${g.mid}, Assignment: ${g.assignment}, Final: ${g.final}\n`;
-        });
-      } else {
-        reply += "ምንም ውጤት አልተመዘገበም።";
-      }
-      await tgApi("sendMessage", { chat_id: chatId, text: reply });
-    } else {
-      await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም። እባክዎ በትክክል ያስገቡ።" });
-    }
+    await tgApi("sendMessage", { chat_id: chatId, text: data.reply || "ምንም መልስ አልተገኘም።" });
   } catch (err) {
-    console.error("Bot error:", err);
+    console.error("Bot AI error:", err);
     await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል። እባክዎ በኋላ ይሞክሩ።" });
   }
 }
@@ -507,3 +534,4 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
