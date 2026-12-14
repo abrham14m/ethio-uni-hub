@@ -446,6 +446,9 @@ async function tgApi(method, payload) {
 
 
 
+
+
+
 async function handleUpdate(update) {
   const msg = update.message;
   if (!msg || !msg.chat || !msg.text) return;
@@ -469,7 +472,7 @@ async function handleUpdate(update) {
   
   if (isStudentId) {
     try {
-      const res = await fetch(${API_BASE}/telegram/student-grades, {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ student_id: text })
@@ -477,10 +480,10 @@ async function handleUpdate(update) {
       const data = await res.json();
       
       if (data.success) {
-        let reply = ሰላም !\n\n📚 የውጤትህ ማጠቃለያ፦\n\n;
+        let reply = "ሰላም " + data.student.full_name + "!\n\n📚 የውጤትህ ማጠቃለያ፦\n\n";
         if (data.grades.length > 0) {
           data.grades.forEach(g => {
-            reply += 📖 :\n   መሀል:  | ስራ:  | ፍጻሜ: \n\n;
+            reply += "📖 " + g.course_code + ":\n   መሀል: " + g.mid + " | ስራ: " + g.assignment + " | ፍጻሜ: " + g.final + "\n\n";
           });
         } else {
           reply += "ምንም ውጤት አልተመዘገበም።";
@@ -498,7 +501,7 @@ async function handleUpdate(update) {
 
   // 2. ስለ INU ጥያቄ ከሆነ AI ረዳቱን ተጠቀም
   try {
-    const res = await fetch(${API_BASE}/ai/chat, {
+    const res = await fetch(API_BASE + "/ai/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" })
@@ -534,4 +537,5 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
 
