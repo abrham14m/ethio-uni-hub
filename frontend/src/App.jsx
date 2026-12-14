@@ -141,12 +141,19 @@ function App() {
     } catch (err) { console.error(err); }
   };
 
-    const fetchDepartments = async (collegeId) => {
+    
+
+  
+  const fetchDepartments = async (collegeId) => {
     try {
-      const data = await apiFetch(`/api/dean/departments?college_id=${collegeId}`);
+      const data = await apiFetch(/api/dean/departments?college_id= + collegeId);
       setDepartmentsList(data.departments || []);
-      if (data.departments && data.departments.length > 0) setHeadDept(data.departments[0].dept_name);
-    } catch (err) { console.error("Failed to fetch departments:", err); }
+      if (data.departments && data.departments.length > 0) {
+        setHeadDept(data.departments[0].dept_name);
+      }
+    } catch (err) { 
+      console.error("Failed to fetch departments:", err); 
+    }
   };
 
   const fetchCoursesList = async () => {
@@ -1212,3 +1219,9 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+
