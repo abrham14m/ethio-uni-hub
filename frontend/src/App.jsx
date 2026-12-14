@@ -146,7 +146,7 @@ function App() {
   
   const fetchDepartments = async (collegeId) => {
     try {
-      const data = await apiFetch(/api/dean/departments?college_id= + collegeId);
+      const data = await apiFetch("/api/dean/departments?college_id=" + collegeId);
       setDepartmentsList(data.departments || []);
       if (data.departments && data.departments.length > 0) {
         setHeadDept(data.departments[0].dept_name);
@@ -1219,6 +1219,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
