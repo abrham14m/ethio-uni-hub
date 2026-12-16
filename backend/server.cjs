@@ -345,9 +345,13 @@ app.post("/api/student/submit-exam", async (req, res) => {
     if (!student_id || !exam_id) {
       return res.status(400).json({ error: "Student ID and Exam ID are required." });
     }
+
+    const cleanStudentId = String(student_id).trim();
+    const cleanExamId = Number(exam_id);
+
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
-      [student_id, exam_id, JSON.stringify(answers || {})]
+      [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]
     );
     res.json({ message: "Exam submitted successfully!" });
   } catch (err) {
@@ -771,6 +775,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
