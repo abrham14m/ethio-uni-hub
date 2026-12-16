@@ -460,9 +460,12 @@ function App() {
 
   const fetchStudentGrades = async () => {
     try {
-      const data = await apiFetch(`/api/student/grades?student_id=${user.institution_id}`);
-      setStudentGradesList(data.grades || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+      const studentId = user?.institution_id || user?.user_id;
+      const data = await apiFetch(`/api/student/grades?student_id=${encodeURIComponent(studentId || "")}`);
+      setStudentGradesList(Array.isArray(data.grades) ? data.grades : []);
+    } catch (err) {
+      alert("ስህተት: " + err.message);
+    }
   };
 
   
@@ -1564,6 +1567,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

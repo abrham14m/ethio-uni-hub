@@ -481,18 +481,20 @@ app.post("/api/student/submit-exam", async (req, res) => {
 app.get("/api/student/grades", async (req, res) => {
   try {
     const { student_id } = req.query;
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
+    if (!student_id) return res.json({ grades: [] });
 
-    const [rows] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
-    res.json({ grades: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
+    const cleanId = String(student_id).trim();
+
+    const [rows] = await pool.query(
+      "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ? ORDER BY course_code ASC",
+      [cleanId]
+    );
+
+    res.json({ grades: rows || [] });
+  } catch (err) {
+    console.error("Fetch student grades error:", err);
+    res.status(500).json({ error: "Failed to fetch grades: " + err.message });
+  }
 });
 
 app.get("/api/teacher/exam-results", async (req, res) => {
@@ -655,20 +657,14 @@ app.put("/api/update-profile", async (req, res) => {
 app.get("/api/student-grades", async (req, res) => {
   try {
     const { dept_id } = req.query;
-    let query = "SELECT u.full_name, u.institution_id, g.score, g.grade FROM grades g JOIN users u ON g.student_id = u.user_id WHERE u.dept_id = ?";
-    let params = [dept_id];
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
+    let query = "SELECT u.full_name, u.institution_id, g.course_code, g.mid, g.assignment, g.final FROM grades g JOIN users u ON g.student_id = u.institution_id WHERE u.dept_id = ?";
+    let params = [Number(dept_id)];
     const [rows] = await pool.query(query, params);
-    res.json({ grades: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
+    res.json({ grades: rows || [] });
+  } catch (err) {
+    console.error("Fetch dept grades error:", err);
+    res.status(500).json({ error: "Failed to fetch grades: " + err.message });
+  }
 });
 
 // ================= TELEGRAM BOT API =================
@@ -979,4 +975,6 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
+
 
