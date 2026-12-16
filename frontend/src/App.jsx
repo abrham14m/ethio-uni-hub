@@ -1145,14 +1145,14 @@ function App() {
                         type="button"
                         onClick={() => setCurrentQuestionIndex(idx)}
                         style={{
-                          width: '42px',
-                          height: '42px',
+                          width: '40px',
+                          height: '40px',
                           borderRadius: '8px',
                           border: isCurrent ? '2px solid #facc15' : '1px solid #38bdf8',
                           background: isCurrent ? '#0284c7' : answered ? '#16a34a' : 'rgba(11, 31, 58, 0.8)',
                           color: '#fff',
                           fontWeight: 'bold',
-                          fontSize: '16px',
+                          fontSize: '15px',
                           cursor: 'pointer',
                           transition: 'all 0.2s'
                         }}
@@ -1176,10 +1176,25 @@ function App() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {(() => {
                       const q = activeExam.questions[currentQuestionIndex] || "";
-                      // True/False ጥያቄ መሆኑን መለየት
-                      if (q.includes("True") && q.includes("False")) {
+
+                      // True / False ጥያቄ
+                      if (/\bTrue\b/i.test(q) && /\bFalse\b/i.test(q)) {
                         return ["True", "False"].map((opt) => (
-                          <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '12px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                          <label
+                            key={opt}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '12px',
+                              color: '#e0f2fe',
+                              fontSize: '16px',
+                              cursor: 'pointer',
+                              padding: '12px',
+                              borderRadius: '8px',
+                              background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)',
+                              border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f'
+                            }}
+                          >
                             <input
                               type="radio"
                               name={`q-${currentQuestionIndex}`}
@@ -1192,25 +1207,36 @@ function App() {
                         ));
                       }
 
-                      // Multiple Choice (A, B, C, D) መሆኑን መለየት
-                      const hasOptions = /A\)/i.test(q) && /B\)/i.test(q);
-                      if (hasOptions) {
-                        const options = ["A", "B", "C", "D"];
-                        return options.map((opt) => {
-                          const regex = new RegExp(opt + "\\)\\s*([^A-D]*?(?=[A-D]\\)|$))", "i");
-                          const match = q.match(regex);
-                          if (!match) return null;
-                          const text = match[1].trim();
+                      // Multiple Choice (A, B, C, D) ጥያቄ - ሁሉንም አማራጮች በአግባቡ መለየት
+                      const optionMatches = [...q.matchAll(/([A-D])\)\s*([\s\S]*?)(?=\s*[A-D]\)|$)/gi)];
+                      if (optionMatches.length > 0) {
+                        return optionMatches.map((match) => {
+                          const optLetter = match[1].toUpperCase();
+                          const optText = match[2].trim();
                           return (
-                            <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '12px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                            <label
+                              key={optLetter}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                color: '#e0f2fe',
+                                fontSize: '16px',
+                                cursor: 'pointer',
+                                padding: '12px',
+                                borderRadius: '8px',
+                                background: studentAnswers[currentQuestionIndex] === optLetter ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)',
+                                border: studentAnswers[currentQuestionIndex] === optLetter ? '1px solid #facc15' : '1px solid #1e3a5f'
+                              }}
+                            >
                               <input
                                 type="radio"
                                 name={`q-${currentQuestionIndex}`}
-                                value={opt}
-                                checked={studentAnswers[currentQuestionIndex] === opt}
+                                value={optLetter}
+                                checked={studentAnswers[currentQuestionIndex] === optLetter}
                                 onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
                               />
-                              <span><strong>{opt})</strong> {text}</span>
+                              <span><strong>{optLetter})</strong> {optText}</span>
                             </label>
                           );
                         });
@@ -1517,6 +1543,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
