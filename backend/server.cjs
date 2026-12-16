@@ -313,24 +313,29 @@ app.get("/api/teacher/my-courses", async (req, res) => {
 
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
-    const { batch, semester } = req.query;
+    const { batch, semester, teacher_id, dept_id } = req.query;
     if (!batch) return res.json({ students: [] });
 
     let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ?";
-    let params = [batch];
+    let params = [String(batch).trim()];
 
-    if (semester && semester.trim() !== "") {
-      query += " AND semester = ?";
-      params.push(semester);
+    if (teacher_id) {
+      const [teacherRows] = await pool.query(
+        "SELECT dept_id FROM users WHERE institution_id = ? LIMIT 1",
+        [String(teacher_id).trim()]
+      );
+      if (teacherRows.length > 0 && teacherRows[0].dept_id) {
+        query += " AND dept_id = ?";
+        params.push(teacherRows[0].dept_id);
+      }
+    } else if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(Number(dept_id));
     }
 
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    if (semester && String(semester).trim() !== "") {
+      query += " AND semester = ?";
+      params.push(String(semester).trim());
     }
 
     const [rows] = await pool.query(query, params);
@@ -974,3 +979,4 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
