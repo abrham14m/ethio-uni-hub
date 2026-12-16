@@ -398,18 +398,9 @@ function App() {
 
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
-      if (!batch) {
-        setBatchStudents([]);
-        return;
-      }
-      const url = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}&teacher_id=${encodeURIComponent(user?.institution_id || "")}&dept_id=${encodeURIComponent(user?.dept_id || "")}`;
-      const data = await apiFetch(url);
-      setBatchStudents(Array.isArray(data.students) ? data.students : []);
-    } catch (err) {
-      console.error("Fetch students error:", err);
-      setBatchStudents([]);
-      alert("ስህተት: " + err.message);
-    }
+      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}&teacher_id=${user.institution_id}`);
+      setBatchStudents(data.students || []);
+    } catch (err) { alert("ስህተት: " + err.message); }
   };
 
   const fetchStudentGrades = async () => {
@@ -439,23 +430,22 @@ function App() {
       const midVal = inputs.mid !== undefined && inputs.mid !== "" ? Number(inputs.mid) : 0;
       const assignVal = inputs.assignment !== undefined && inputs.assignment !== "" ? Number(inputs.assignment) : 0;
       const finalVal = inputs.final !== undefined && inputs.final !== "" ? Number(inputs.final) : 0;
+      
       if (!gradeCourseCode || !gradeCourseCode.trim()) {
-        return alert("እባክዎ መጀመሪያ የኮርስ ኮድ ያስገቡ!");
+        return alert("እባክዎ መጀመሪያ የኮርስ ኮድ (Course Code) ያስገቡ!");
       }
-      await apiFetch("/api/teacher/add-grade", {
-        method: "POST",
-        body: JSON.stringify({
-          student_id: studentId,
-          course_code: gradeCourseCode.trim(),
-          mid: midVal,
-          assignment: assignVal,
-          final: finalVal
-        })
+      await apiFetch("/api/teacher/add-grade", { 
+        method: "POST", 
+        body: JSON.stringify({ 
+          student_id: studentId, 
+          course_code: gradeCourseCode.trim(), 
+          mid: midVal, 
+          assignment: assignVal, 
+          final: finalVal 
+        }) 
       });
       alert("ውጤት በተሳካ ሁኔታ ተመዝግቧል!");
-    } catch (err) {
-      alert("ስህተት: " + err.message);
-    }
+    } catch (err) { alert("ስህተት: " + err.message); }
   };
 
   const fetchTeacherExams = async () => {
@@ -963,7 +953,7 @@ function App() {
                   </thead>
                   <tbody>
                     {teacherStudents.map((s) => (
-                      <tr key={s.user_id || s.institution_id || idx} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
                         <td style={{ padding: '10px' }}>{s.full_name}</td>
                         <td style={{ padding: '10px' }}>{s.institution_id}</td>
                         <td style={{ padding: '10px' }}>{s.batch}</td>
@@ -1178,7 +1168,7 @@ function App() {
                   </thead>
                   <tbody>
                     {batchStudents.map((s) => (
-                      <tr key={s.user_id || s.institution_id || idx} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
                         <td style={{ padding: '10px' }}>{s.institution_id}</td>
                         <td style={{ padding: '10px' }}>{s.full_name}</td>
                         <td style={{ padding: '10px' }}>{s.batch}</td>
@@ -1381,9 +1371,6 @@ function App() {
 }
 
 export default App;
-
-
-
 
 
 
