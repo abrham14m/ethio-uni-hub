@@ -1134,7 +1134,7 @@ function App() {
                   <h3 style={{ color: '#dc2626', margin: 0 }}>⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</h3>
                 </div>
 
-                {/* የጥያቄ ቁጥር ማሳያ አሞሌ (Question Navigator) */}
+                {/* የጥያቄ ቁጥር ማስመረጫ ቁልፎች */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
                   {activeExam.questions.map((_, idx) => {
                     const answered = studentAnswers[idx] !== undefined && studentAnswers[idx] !== "";
@@ -1145,13 +1145,14 @@ function App() {
                         type="button"
                         onClick={() => setCurrentQuestionIndex(idx)}
                         style={{
-                          width: '40px',
-                          height: '40px',
+                          width: '42px',
+                          height: '42px',
                           borderRadius: '8px',
                           border: isCurrent ? '2px solid #facc15' : '1px solid #38bdf8',
                           background: isCurrent ? '#0284c7' : answered ? '#16a34a' : 'rgba(11, 31, 58, 0.8)',
                           color: '#fff',
                           fontWeight: 'bold',
+                          fontSize: '16px',
                           cursor: 'pointer',
                           transition: 'all 0.2s'
                         }}
@@ -1162,65 +1163,69 @@ function App() {
                   })}
                 </div>
 
-                {/* የአሁኑ ጥያቄ ማሳያ */}
-                <div style={{ marginTop: '15px', padding: '25px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+                {/* የአሁኑ ጥያቄ */}
+                <div style={{ padding: '25px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
                   <p style={{ color: '#38bdf8', fontWeight: 'bold', marginBottom: '15px', fontSize: '16px' }}>
                     ጥያቄ {currentQuestionIndex + 1} ከ {activeExam.questions.length}
                   </p>
-                  <p style={{ color: '#fff', fontSize: '18px', marginBottom: '20px', lineHeight: '1.6' }}>
+                  <p style={{ color: '#fff', fontSize: '18px', marginBottom: '20px', lineHeight: '1.7', whiteSpace: 'pre-wrap' }}>
                     {activeExam.questions[currentQuestionIndex]}
                   </p>
 
-                  {/* የመልስ ምርጫ (Radio/Option Buttons) */}
+                  {/* የመልስ ምርጫ */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {["A", "B", "C", "D", "True", "False", "T/F"].some(opt => activeExam.questions[currentQuestionIndex].includes(opt)) ? (
-                      // አማራጮች ያሉት ጥያቄ (Multiple Choice / True-False)
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        {activeExam.questions[currentQuestionIndex].includes("True") && activeExam.questions[currentQuestionIndex].includes("False") ? (
-                          ["True", "False"].map((opt) => (
-                            <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '10px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                    {(() => {
+                      const q = activeExam.questions[currentQuestionIndex] || "";
+                      // True/False ጥያቄ መሆኑን መለየት
+                      if (q.includes("True") && q.includes("False")) {
+                        return ["True", "False"].map((opt) => (
+                          <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '12px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                            <input
+                              type="radio"
+                              name={`q-${currentQuestionIndex}`}
+                              value={opt}
+                              checked={studentAnswers[currentQuestionIndex] === opt}
+                              onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        ));
+                      }
+
+                      // Multiple Choice (A, B, C, D) መሆኑን መለየት
+                      const hasOptions = /A\)/i.test(q) && /B\)/i.test(q);
+                      if (hasOptions) {
+                        const options = ["A", "B", "C", "D"];
+                        return options.map((opt) => {
+                          const regex = new RegExp(opt + "\\)\\s*([^A-D]*?(?=[A-D]\\)|$))", "i");
+                          const match = q.match(regex);
+                          if (!match) return null;
+                          const text = match[1].trim();
+                          return (
+                            <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '12px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
                               <input
                                 type="radio"
-                                name={`question-${currentQuestionIndex}`}
+                                name={`q-${currentQuestionIndex}`}
                                 value={opt}
                                 checked={studentAnswers[currentQuestionIndex] === opt}
                                 onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
                               />
-                              <span>{opt}</span>
+                              <span><strong>{opt})</strong> {text}</span>
                             </label>
-                          ))
-                        ) : (
-                          ["A", "B", "C", "D"].map((opt) => {
-                            // A)፣ B) ወይም A. በመፈለግ የአማራጩን ጽሑፍ ማውጣት
-                            const qText = activeExam.questions[currentQuestionIndex];
-                            const regex = new RegExp(opt + "[\\)\\.]\\s*([^A-D\\)\\.]+)");
-                            const match = qText.match(regex);
-                            if (!match) return null;
-                            const optionText = match[1].trim();
-                            return (
-                              <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '10px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
-                                <input
-                                  type="radio"
-                                  name={`question-${currentQuestionIndex}`}
-                                  value={opt}
-                                  checked={studentAnswers[currentQuestionIndex] === opt}
-                                  onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
-                                />
-                                <span><strong>{opt})</strong> {optionText}</span>
-                              </label>
-                            );
-                          })
-                        )}
-                      </div>
-                    ) : (
-                      // ክፍት ጥያቄ (Fill in the blank) - ጽሑፍ ማስገቢያ
-                      <textarea
-                        placeholder="መልስህን እዚህ ጻፍ..."
-                        value={studentAnswers[currentQuestionIndex] || ""}
-                        onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
-                        style={{ width: '100%', padding: '15px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px', minHeight: '100px', fontSize: '15px' }}
-                      />
-                    )}
+                          );
+                        });
+                      }
+
+                      // ክፍት ጥያቄ (Fill in the blank)
+                      return (
+                        <textarea
+                          placeholder="መልስህን እዚህ ጻፍ..."
+                          value={studentAnswers[currentQuestionIndex] || ""}
+                          onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                          style={{ width: '100%', padding: '15px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px', minHeight: '100px', fontSize: '16px' }}
+                        />
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -1512,6 +1517,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

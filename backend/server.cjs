@@ -282,9 +282,7 @@ app.post("/api/student/start-exam", async (req, res) => {
       "SELECT batch, semester FROM users WHERE institution_id = ? OR user_id = ?",
       [student_id.trim(), student_id.trim()]
     );
-    if (users.length === 0) {
-      return res.status(404).json({ error: "Student not found." });
-    }
+    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
     const studentBatch = (users[0].batch || "").trim();
     const studentSemester = (users[0].semester || "Semester 2").trim();
@@ -301,26 +299,31 @@ app.post("/api/student/start-exam", async (req, res) => {
 
     if (rows.length > 0) {
       const examData = rows[0];
+      let parsedQuestions = [];
       try {
-        examData.questions = JSON.parse(examData.questions);
+        const raw = examData.questions;
+        if (Array.isArray(raw)) {
+          parsedQuestions = raw;
+        } else if (typeof raw === "string") {
+          // JSON Array ከሆነ በJSON.parse ሞክር
+          if (raw.trim().startsWith("[")) {
+            parsedQuestions = JSON.parse(raw);
+          } else {
+            // በቁጥር (1. 2. 3.) የተለዩ ከሆኑ በRegex ለያይ
+            parsedQuestions = raw
+              .split(/\n(?=\d+\.)/)
+              .map(q => q.trim())
+              .filter(q => q.length > 0);
+          }
+        }
       } catch (e) {
-        examData.questions = [examData.questions];
+        parsedQuestions = String(examData.questions).split(/\n(?=\d+\.)/).map(q => q.trim()).filter(Boolean);
       }
+      examData.questions = parsedQuestions;
       return res.json({ success: true, exam: examData });
     }
 
-    // ለማረጋገጥ ማንኛውም ፈተና በcourse_code ብቻ ካለ ያሳይ (Debug)
-    const [debugRows] = await pool.query(
-      "SELECT exam_id, course_code, verification_code, batch, semester FROM exams WHERE LOWER(TRIM(course_code)) = LOWER(?)",
-      [course_code.trim()]
-    );
-    console.log("Start exam mismatch. Student:", studentBatch, studentSemester, "Found exams for course:", debugRows);
-
-    res.status(401).json({ 
-      success: false, 
-      error: "Invalid code, batch, or semester mismatch.",
-      debug: { studentBatch, studentSemester, requestedCourse: course_code, foundExams: debugRows }
-    });
+    res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
   } catch (err) {
     console.error("Start exam error:", err);
     res.status(500).json({ error: "Failed to start exam: " + err.message });
@@ -330,9 +333,18 @@ app.post("/api/student/start-exam", async (req, res) => {
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
-    await pool.query("INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)", [student_id, exam_id, JSON.stringify(answers)]);
+    if (!student_id || !exam_id) {
+      return res.status(400).json({ error: "Student ID and Exam ID are required." });
+    }
+    await pool.query(
+      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
+      [student_id, exam_id, JSON.stringify(answers || {})]
+    );
     res.json({ message: "Exam submitted successfully!" });
-  } catch (err) { res.status(500).json({ error: "Failed to submit exam." }); }
+  } catch (err) {
+    console.error("Submit exam error:", err);
+    res.status(500).json({ error: "Failed to submit exam: " + err.message });
+  }
 });
 
 
@@ -750,6 +762,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
