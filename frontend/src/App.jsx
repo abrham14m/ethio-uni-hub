@@ -1190,17 +1190,23 @@ function App() {
                   value={gradeCourseCode} 
                   onChange={(e) => setGradeCourseCode(e.target.value)} 
                   className="admin-form" 
-                  style={{ marginBottom: '15px' }} 
+                  style={{ marginBottom: '15px', width: '100%', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }} 
                 />
                 
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
-                  <select onChange={(e) => setSelectedBatchForStudents(e.target.value)} className="admin-form" style={{ flex: 1, minWidth: '150px' }}>
+                <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
+                  <select 
+                    onChange={(e) => setSelectedBatchForStudents(e.target.value)} 
+                    style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
                     <option value="">Select Batch</option>
                     {[...Array(7)].map((_, i) => (
                       <option key={i + 1} value={`Batch ${i + 1}`}>Batch {i + 1}</option>
                     ))}
                   </select>
-                  <select onChange={(e) => setSelectedSemesterForStudents(e.target.value)} className="admin-form" style={{ flex: 1, minWidth: '150px' }}>
+                  <select 
+                    onChange={(e) => setSelectedSemesterForStudents(e.target.value)} 
+                    style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
                     <option value="">Select Semester</option>
                     <option value="Semester 1">Semester 1</option>
                     <option value="Semester 2">Semester 2</option>
@@ -1363,6 +1369,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 
