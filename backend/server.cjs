@@ -191,28 +191,35 @@ app.delete("/api/users/:id", async (req, res) => {
 
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
-    const { batch, semester, teacher_id } = req.query;
+    const { batch, semester, teacher_id, dept_id } = req.query;
+    if (!batch) return res.json({ students: [] });
+
     let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ?";
     let params = [batch];
 
-    // የተማሪው የተመዘገበበትን dept_id ከመምህሩ dept_id ጋር ማመሳሰል
+    // በ teacher_id ወይም በ dept_id ማጣራት (teacher_id ካልተላከ dept_id ይጠቀማል)
     if (teacher_id) {
       const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
       if (teacherRows.length > 0 && teacherRows[0].dept_id) {
         query += " AND dept_id = ?";
         params.push(teacherRows[0].dept_id);
-      } else {
-        return res.json({ students: [] });
       }
+    } else if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(dept_id);
     }
 
-    if (semester) {
+    if (semester && semester.trim() !== "") {
       query += " AND semester = ?";
       params.push(semester);
     }
+
     const [rows] = await pool.query(query, params);
-    res.json({ students: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch students." }); }
+    res.json({ students: rows || [] });
+  } catch (err) {
+    console.error("students-by-batch error:", err);
+    res.status(500).json({ error: "Failed to fetch students: " + err.message });
+  }
 });
 
 app.post("/api/teacher/create-exam", async (req, res) => {
@@ -675,6 +682,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

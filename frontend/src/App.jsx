@@ -398,9 +398,14 @@ function App() {
 
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
-      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}&teacher_id=${user.institution_id}`);
+      if (!batch) return alert("እባክዎ መጀመሪያ Batch ይምረጡ!");
+      const query = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}&teacher_id=${encodeURIComponent(user?.institution_id || "")}&dept_id=${encodeURIComponent(user?.dept_id || "")}`;
+      const data = await apiFetch(query);
       setBatchStudents(data.students || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { 
+      console.error(err);
+      alert("ስህተት: " + err.message); 
+    }
   };
 
   const fetchStudentGrades = async () => {
@@ -953,7 +958,7 @@ function App() {
                   </thead>
                   <tbody>
                     {teacherStudents.map((s) => (
-                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                      <tr key={s.user_id || s.institution_id || idx} style={{ borderBottom: '1px solid #1e3a5f' }}>
                         <td style={{ padding: '10px' }}>{s.full_name}</td>
                         <td style={{ padding: '10px' }}>{s.institution_id}</td>
                         <td style={{ padding: '10px' }}>{s.batch}</td>
@@ -1168,7 +1173,7 @@ function App() {
                   </thead>
                   <tbody>
                     {batchStudents.map((s) => (
-                      <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                      <tr key={s.user_id || s.institution_id || idx} style={{ borderBottom: '1px solid #1e3a5f' }}>
                         <td style={{ padding: '10px' }}>{s.institution_id}</td>
                         <td style={{ padding: '10px' }}>{s.full_name}</td>
                         <td style={{ padding: '10px' }}>{s.batch}</td>
@@ -1234,11 +1239,11 @@ function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {batchStudents.map((s) => {
+                      {Array.isArray(batchStudents) && batchStudents.map((s, idx) => {
                         const inputs = gradeInputs[s.institution_id] || {};
                         const { total, letter } = calculateGrade(inputs.mid, inputs.assignment, inputs.final);
                         return (
-                          <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                          <tr key={s.user_id || s.institution_id || idx} style={{ borderBottom: '1px solid #1e3a5f' }}>
                             <td style={{ padding: '10px' }}>{s.institution_id}</td>
                             <td style={{ padding: '10px' }}>{s.full_name}</td>
                             <td style={{ padding: '10px' }}>
@@ -1369,6 +1374,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
