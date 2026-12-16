@@ -256,14 +256,19 @@ app.get("/api/teacher/students-by-batch", async (req, res) => {
 app.post("/api/teacher/create-exam", async (req, res) => {
   try {
     const { course_code, verification_code, teacher_id, batch, semester, duration, questions } = req.body;
-    if (!course_code || !verification_code || !questions || questions.length === 0) return res.status(400).json({ error: "Missing fields." });
+    if (!course_code || !verification_code || !batch || !semester || !questions || questions.length === 0) {
+      return res.status(400).json({ error: "Missing required fields (course, code, batch, semester, questions)." });
+    }
 
     await pool.query(
       "INSERT INTO exams (course_code, verification_code, teacher_id, batch, semester, duration, questions) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [course_code, verification_code, teacher_id, batch, semester, Number(duration), JSON.stringify(questions)]
+      [course_code.trim(), verification_code.trim(), teacher_id, batch.trim(), semester.trim(), Number(duration) || 30, JSON.stringify(questions)]
     );
     res.json({ message: "Exam created successfully!" });
-  } catch (err) { res.status(500).json({ error: "Database error: " + err.message }); }
+  } catch (err) {
+    console.error("Create exam error:", err);
+    res.status(500).json({ error: "Database error: " + err.message });
+  }
 });
 
 app.post("/api/student/start-exam", async (req, res) => {
@@ -272,12 +277,16 @@ app.post("/api/student/start-exam", async (req, res) => {
     const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ?", [student_id]);
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
     
-    const studentBatch = users[0].batch;
-    const studentSemester = users[0].semester || 'Semester 1';
+    const studentBatch = (users[0].batch || "").trim();
+    const studentSemester = (users[0].semester || "Semester 2").trim();
 
     const [rows] = await pool.query(
-      `SELECT * FROM exams WHERE LOWER(course_code) = LOWER(?) AND verification_code = ? AND batch = ? AND (semester = ? OR semester IS NULL OR semester = '')`,
-      [course_code, verification_code, studentBatch, studentSemester]
+      `SELECT * FROM exams 
+       WHERE LOWER(course_code) = LOWER(?) 
+         AND verification_code = ? 
+         AND batch = ? 
+         AND (semester = ? OR semester IS NULL OR semester = '')`,
+      [course_code.trim(), verification_code.trim(), studentBatch, studentSemester]
     );
 
     if (rows.length > 0) {
@@ -287,7 +296,10 @@ app.post("/api/student/start-exam", async (req, res) => {
     } else {
       res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
     }
-  } catch (err) { res.status(500).json({ error: "Failed to start exam." }); }
+  } catch (err) {
+    console.error("Start exam error:", err);
+    res.status(500).json({ error: "Failed to start exam." });
+  }
 });
 
 app.post("/api/student/submit-exam", async (req, res) => {
@@ -713,6 +725,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

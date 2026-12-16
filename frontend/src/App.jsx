@@ -371,17 +371,28 @@ function App() {
     } catch (err) { alert("ተጠቃሚ ማጥፋት አልተቻለም፡ " + err.message); }
   };
 
-  const handleCreateExam = async (e) => {
+    const handleCreateExam = async (e) => {
     e.preventDefault();
     try {
+      if (!examCourse || !examCode || !examBatch || !examSemester) {
+        return alert("እባክዎ ኮርስ፣ የማረጋገጫ ኮድ፣ Batch እና Semester በትክክል ይምረጡ!");
+      }
       const questionsArray = examQuestionsText.split(/[\n|]+/).map(q => q.trim()).filter(q => q !== "");
       if (questionsArray.length === 0) return alert("እባክህ ቢያንስ አንድ ጥያቄ አስገባ።");
 
-      await apiFetch("/api/teacher/create-exam", {
+      const res = await apiFetch("/api/teacher/create-exam", {
         method: "POST",
-        body: JSON.stringify({ course_code: examCourse, verification_code: examCode, teacher_id: user.institution_id, batch: examBatch, semester: examSemester, duration: Number(examDuration), questions: questionsArray }),
+        body: JSON.stringify({
+          course_code: examCourse.trim(),
+          verification_code: examCode.trim(),
+          teacher_id: user.institution_id,
+          batch: examBatch,
+          semester: examSemester,
+          duration: Number(examDuration) || 30,
+          questions: questionsArray
+        }),
       });
-      alert("ፈተናው በተካካ ሁኔታ ተፈጥሯል!");
+      alert(res.message || "ፈተናው በተሳካ ሁኔታ ተፈጥሯል!");
       setExamCode(""); setExamCourse(""); setExamBatch(""); setExamSemester(""); setExamQuestionsText(""); setActiveForm("");
     } catch (err) { alert("ስህተት: " + err.message); }
   };
@@ -1408,6 +1419,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
