@@ -346,9 +346,9 @@ app.post("/api/student/submit-exam", async (req, res) => {
       return res.status(400).json({ error: "Student ID and Exam ID are required." });
     }
 
-    // student_id ከ institution_id (ለምሳሌ INU1600702) ወይም ከ user_id (INT) ሊመጣ ይችላል
     let numericStudentId = Number(student_id);
     if (isNaN(numericStudentId)) {
+      // student_id እንደ institution_id (ለምሳሌ INU1600702) ከመጣ ትክክለኛውን user_id ፈልግ
       const [userRows] = await pool.query(
         "SELECT user_id FROM users WHERE institution_id = ? LIMIT 1",
         [String(student_id).trim()]
@@ -785,6 +785,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
