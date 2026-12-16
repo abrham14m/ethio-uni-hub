@@ -267,35 +267,31 @@ app.get("/api/teacher/my-courses", async (req, res) => {
     const { teacher_id } = req.query;
     if (!teacher_id) return res.json({ courses: [] });
 
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
+    const cleanId = String(teacher_id).trim();
 
+    // 1. በ teacher_assignments ላይ ያሉትን ኮርሶች ማምጣት
     const [rows] = await pool.query(
       `SELECT ta.course_code, 
               MAX(c.course_name) AS course_name, 
               MAX(c.credit_hours) AS credit_hours, 
-              MAX(ta.batch) AS batch, 
-              MAX(ta.semester) AS semester
+              MAX(ta.batch) AS batch
        FROM teacher_assignments ta
        LEFT JOIN courses c ON ta.course_code = c.course_code
        WHERE ta.teacher_code = ?
        GROUP BY ta.course_code
        ORDER BY ta.course_code ASC`,
-      [teacher_id]
+      [cleanId]
     );
 
     if (rows.length > 0) {
       return res.json({ courses: rows });
     }
 
-    // Fallback: በ teacher_assignments ከሌለ በ dept_id ያሉትን ኮርሶች
-    const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
+    // 2. በ teacher_assignments ከሌለ በ dept_id ያሉትን ኮርሶች ማምጣት (Fallback)
+    const [teacherRows] = await pool.query(
+      "SELECT dept_id FROM users WHERE institution_id = ? LIMIT 1",
+      [cleanId]
+    );
     if (teacherRows.length > 0 && teacherRows[0].dept_id) {
       const [deptCourses] = await pool.query(
         "SELECT course_code, course_name, credit_hours FROM courses WHERE dept_id = ? ORDER BY course_code ASC",
@@ -975,6 +971,7 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
 
 
 

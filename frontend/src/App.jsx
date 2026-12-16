@@ -489,7 +489,7 @@ function App() {
       const assignVal = inputs.assignment !== undefined && inputs.assignment !== "" ? Number(inputs.assignment) : 0;
       const finalVal = inputs.final !== undefined && inputs.final !== "" ? Number(inputs.final) : 0;
       if (!gradeCourseCode || !gradeCourseCode.trim()) {
-        return alert("Please enter a Course Code first!");
+        return alert("እባክዎ መጀመሪያ ከDropdown ኮርስ ይምረጡ!");
       }
       await apiFetch("/api/teacher/add-grade", {
         method: "POST",
@@ -1567,6 +1567,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
