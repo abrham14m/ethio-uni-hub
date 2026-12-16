@@ -359,23 +359,18 @@ app.post("/api/student/start-exam", async (req, res) => {
       return res.status(400).json({ error: "Student ID, Course Code, and Verification Code are required." });
     }
 
+    const cleanStudentId = String(student_id).trim();
+    const cleanCourse = String(course_code).trim();
+    const cleanCode = String(verification_code).trim();
+
     const [users] = await pool.query(
       "SELECT batch, semester FROM users WHERE institution_id = ? OR user_id = ?",
-      [student_id.trim(), student_id.trim()]
+      [cleanStudentId, cleanStudentId]
     );
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
     const studentBatch = (users[0].batch || "").trim();
     const studentSemester = (users[0].semester || "Semester 2").trim();
-
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
 
     const [rows] = await pool.query(
       `SELECT * FROM exams 
@@ -384,45 +379,53 @@ app.post("/api/student/start-exam", async (req, res) => {
          AND LOWER(TRIM(batch)) = LOWER(?) 
          AND (semester IS NULL OR TRIM(semester) = '' OR LOWER(TRIM(semester)) = LOWER(?))
        ORDER BY exam_id DESC LIMIT 1`,
-      [course_code.trim(), verification_code.trim(), studentBatch, studentSemester]
+      [cleanCourse, cleanCode, studentBatch, studentSemester]
     );
 
-    if (rows.length > 0) {
-      const examData = rows[0];
-      let rawQuestions = [];
-      try {
-        rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions;
-      } catch (e) {
-        rawQuestions = [String(examData.questions)];
-      }
-
-      // የArray አባላትን ወደ እውነተኛ ጥያቄዎች መቀየር
-      const groupedQuestions = [];
-      let currentQuestion = "";
-
-      for (let i = 0; i < rawQuestions.length; i++) {
-        const item = String(rawQuestions[i]).trim();
-        if (!item) continue;
-
-        // አዲስ ጥያቄ መጀመሩን የሚያሳዩ ምልክቶች (1.፣ 2.፣ 3.፣ ...)
-        const isNewQuestion = /^\d+[\.\)\-]\s/.test(item);
-
-        if (isNewQuestion && currentQuestion !== "") {
-          groupedQuestions.push(currentQuestion.trim());
-          currentQuestion = item;
-        } else {
-          currentQuestion += "\n" + item;
-        }
-      }
-      if (currentQuestion.trim() !== "") {
-        groupedQuestions.push(currentQuestion.trim());
-      }
-
-      examData.questions = groupedQuestions;
-      return res.json({ success: true, exam: examData });
+    if (rows.length === 0) {
+      return res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
     }
 
-    res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
+    const examData = rows[0];
+
+    // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
+      [cleanStudentId, examData.exam_id]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam. Retaking is not allowed." });
+    }
+
+    // ጥያቄዎችን በትክክል ማውጣትና ማስተካከል
+    let rawQuestions = [];
+    try {
+      rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions;
+    } catch (e) {
+      rawQuestions = [String(examData.questions)];
+    }
+
+    const groupedQuestions = [];
+    let currentQuestion = "";
+
+    for (let i = 0; i < rawQuestions.length; i++) {
+      const item = String(rawQuestions[i]).trim();
+      if (!item) continue;
+      const isNewQuestion = /^\d+[\.\)\-]\s/.test(item);
+
+      if (isNewQuestion && currentQuestion !== "") {
+        groupedQuestions.push(currentQuestion.trim());
+        currentQuestion = item;
+      } else {
+        currentQuestion += "\n" + item;
+      }
+    }
+    if (currentQuestion.trim() !== "") {
+      groupedQuestions.push(currentQuestion.trim());
+    }
+
+    examData.questions = groupedQuestions;
+    return res.json({ success: true, exam: examData });
   } catch (err) {
     console.error("Start exam error:", err);
     res.status(500).json({ error: "Failed to start exam: " + err.message });
@@ -439,16 +442,14 @@ app.post("/api/student/submit-exam", async (req, res) => {
     const cleanStudentId = String(student_id).trim();
     const cleanExamId = Number(exam_id);
 
-    // 1. ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ (ድጋሚ እንዳይፈትን)
     const [existing] = await pool.query(
       "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
       [cleanStudentId, cleanExamId]
     );
     if (existing.length > 0) {
-      return res.status(409).json({ error: "You have already taken this exam. Retaking is not allowed." });
+      return res.status(409).json({ error: "You have already submitted this exam." });
     }
 
-    // 2. ውጤቱን ማስገባት
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
       [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]
@@ -456,7 +457,6 @@ app.post("/api/student/submit-exam", async (req, res) => {
     res.json({ message: "Exam submitted successfully!" });
   } catch (err) {
     console.error("Submit exam error:", err);
-    // Duplicate key error ከተፈጠረ ተጠቃሚ ወዳጃዊ መልእክት መስጠት
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ error: "You have already submitted this exam." });
     }
@@ -915,6 +915,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

@@ -445,6 +445,8 @@ function App() {
       setActiveForm("");
     } catch (err) {
       alert("ስህተት: " + err.message);
+      setActiveForm("");
+      setActiveExam(null);
     }
   };
 
@@ -1557,6 +1559,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
