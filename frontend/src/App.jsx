@@ -398,9 +398,18 @@ function App() {
 
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
-      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}&teacher_id=${user.institution_id}`);
-      setBatchStudents(data.students || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+      if (!batch) {
+        setBatchStudents([]);
+        return;
+      }
+      const url = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}`;
+      const data = await apiFetch(url);
+      setBatchStudents(Array.isArray(data.students) ? data.students : []);
+    } catch (err) {
+      console.error("Fetch students error:", err);
+      setBatchStudents([]);
+      alert("Error: " + err.message);
+    }
   };
 
   const fetchStudentGrades = async () => {
@@ -430,22 +439,23 @@ function App() {
       const midVal = inputs.mid !== undefined && inputs.mid !== "" ? Number(inputs.mid) : 0;
       const assignVal = inputs.assignment !== undefined && inputs.assignment !== "" ? Number(inputs.assignment) : 0;
       const finalVal = inputs.final !== undefined && inputs.final !== "" ? Number(inputs.final) : 0;
-      
       if (!gradeCourseCode || !gradeCourseCode.trim()) {
-        return alert("እባክዎ መጀመሪያ የኮርስ ኮድ (Course Code) ያስገቡ!");
+        return alert("Please enter a Course Code first!");
       }
-      await apiFetch("/api/teacher/add-grade", { 
-        method: "POST", 
-        body: JSON.stringify({ 
-          student_id: studentId, 
-          course_code: gradeCourseCode.trim(), 
-          mid: midVal, 
-          assignment: assignVal, 
-          final: finalVal 
-        }) 
+      await apiFetch("/api/teacher/add-grade", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: studentId,
+          course_code: gradeCourseCode.trim(),
+          mid: midVal,
+          assignment: assignVal,
+          final: finalVal
+        })
       });
-      alert("ውጤት በተሳካ ሁኔታ ተመዝግቧል!");
-    } catch (err) { alert("ስህተት: " + err.message); }
+      alert("Grade saved successfully!");
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
   };
 
   const fetchTeacherExams = async () => {
@@ -1371,6 +1381,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
