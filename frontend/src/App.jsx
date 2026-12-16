@@ -546,7 +546,7 @@ function App() {
             <div className="login-glow-circle">
               <img src="/injibara-logo.png.jpg" alt="INU Logo" onError={(e) => e.target.style.display = 'none'} />
               <h3 className="welcome-text">WELCOME</h3>
-              <p className="sub-welcome-text">እንጅባራ ዩኒቨርሲቲ</p>
+              <p className="sub-welcome-text" style={{ color: '#facc15', fontWeight: 'bold' }}>እንጅባራ ዩኒቨርሲቲ</p>
             </div>
             <form onSubmit={handleLogin} className="dark-form">
               {error && <div className="error-text-dark">{error}</div>}
@@ -575,7 +575,7 @@ function App() {
         <div className="dashboard-wrapper">
           <div className="dashboard-overlay"></div>
           <div className="dashboard-content">
-            <div className="welcome-card" onClick={() => setShowActions(!showActions)}
+            <div className="welcome-card student-portal-card" onClick={() => setShowActions(!showActions)}
               style={{ cursor: 'pointer', transition: 'all 0.3s ease', background: 'rgba(6, 21, 46, 0.9)', border: '1px solid #38bdf8', boxShadow: '0 0 30px rgba(56, 189, 248, 0.2)', borderRadius: '20px', padding: '40px', textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
               <h1 style={{ color: '#facc15', fontSize: '32px', marginBottom: '16px' }}>እንኳን ደህና መጡ {user.full_name || "ተጠቃሚ"}</h1>
               <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'normal', marginBottom: showActions ? '30px' : '0' }}>ሚናዎ፡ {user.role ? user.role.toUpperCase() : "STUDENT"}</h2>
@@ -1221,6 +1221,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
