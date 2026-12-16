@@ -668,3 +668,194 @@ td {
     padding: 20px 18px;
   }
 }
+
+/* ================= RESPONSIVE MOBILE DESIGN ================= */
+@media (max-width: 768px) {
+  /* 1. Navbar */
+  .navbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-size: 18px;
+    gap: 6px;
+  }
+
+  .nav-logo img {
+    height: 35px !important;
+  }
+
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .nav-links button {
+    padding: 6px 12px;
+    font-size: 13px;
+    margin-left: 0;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  /* 2. Wrappers Padding */
+  .home-page-wrapper, .about-page-wrapper, .dashboard-wrapper, .login-container-dark {
+    padding-top: 130px !important;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: 30px;
+  }
+
+  /* 3. Welcome Card */
+  .welcome-card {
+    padding: 25px 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .welcome-card h1 {
+    font-size: 22px !important;
+    line-height: 1.3;
+  }
+
+  .welcome-card h2 {
+    font-size: 16px !important;
+  }
+
+  /* 4. Dashboard Action Buttons (2-column grid on mobile) */
+  .dashboard-actions-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .dash-action-btn {
+    min-width: unset !important;
+    width: 100% !important;
+    padding: 12px 8px !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    line-height: 1.3;
+  }
+
+  /* 5. Admin Cards & Forms */
+  .admin-card {
+    padding: 20px 15px !important;
+    border-radius: 16px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .admin-card h3 {
+    font-size: 18px !important;
+  }
+
+  .admin-form input, .admin-form select, .admin-form textarea,
+  .form-group-dark input {
+    font-size: 14px !important;
+    padding: 12px !important;
+  }
+
+  .btn-admin, .btn-submit-dark {
+    width: 100%;
+    padding: 12px !important;
+    font-size: 15px !important;
+  }
+
+  /* 6. Tables - Horizontal Scroll */
+  .admin-card div[style*="overflowX"] {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 600px; /* ሰንጠረዡ እንዲንከራተት እንጂ እንዳይቆራረጥ */
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 8px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+
+  /* 7. Login Card */
+  .login-card-dark {
+    padding: 25px 18px !important;
+    max-width: 100% !important;
+  }
+
+  .login-glow-circle {
+    width: 110px;
+    height: 110px;
+  }
+
+  .login-glow-circle img {
+    width: 55px !important;
+    height: 55px !important;
+  }
+
+  .welcome-text {
+    font-size: 15px;
+  }
+
+  /* 8. Home & About Gallery */
+  .gallery-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .gallery-item img {
+    height: 260px !important;
+  }
+
+  .hero-content h1, .about-hero h1 {
+    font-size: 24px !important;
+  }
+
+  .hero-content p, .about-hero p {
+    font-size: 15px !important;
+  }
+
+  .info-section, .about-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 9. Exam Question Navigator */
+  .admin-card div[style*="flexWrap"] button {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* Small phones (max-width: 480px) */
+@media (max-width: 480px) {
+  .welcome-card h1 {
+    font-size: 19px !important;
+  }
+
+  .nav-links button {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+
+  .dashboard-actions-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  table {
+    min-width: 520px;
+    font-size: 12px;
+  }
+
+  .btn-admin {
+    font-size: 14px !important;
+    padding: 10px !important;
+  }
+}

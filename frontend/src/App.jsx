@@ -406,12 +406,18 @@ function App() {
       const data = await apiFetch("/api/student/start-exam", {
         method: "POST",
         body: JSON.stringify({
-          student_id: user.institution_id,
+          student_id: user.institution_id || user.user_id,
           course_code: verifyCourse.trim(),
           verification_code: verifyCode.trim()
         })
       });
       if (data.success) {
+        // ጥያቄዎቹ በአንድ ረድፍ ከሆኑ በቁጥር መክፈል
+        let qs = data.exam.questions;
+        if (Array.isArray(qs) && qs.length === 1 && typeof qs[0] === "string" && /\d+\.\s/.test(qs[0])) {
+          qs = qs[0].split(/(?=\d+\.\s)/).map(s => s.trim()).filter(Boolean);
+          data.exam.questions = qs;
+        }
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
         setCurrentQuestionIndex(0);
@@ -427,19 +433,11 @@ function App() {
     try {
       await apiFetch("/api/student/submit-exam", {
         method: "POST",
-        body: JSON.stringify({
-          student_id: user.institution_id,
-          exam_id: activeExam.exam_id,
-          answers: studentAnswers
-        }),
+        body: JSON.stringify({ student_id: user.institution_id, exam_id: activeExam.exam_id, answers: studentAnswers }),
       });
       alert("ፈተናው በተሳካ ሁኔታ ጨርሷል!");
-      setActiveExam(null);
-      setStudentAnswers({});
-      setActiveForm("");
-    } catch (err) {
-      alert("ስህተት: " + err.message);
-    }
+      setActiveExam(null); setStudentAnswers({}); setActiveForm("");
+    } catch (err) { alert("ስህተት: " + err.message); }
   };
 
   const fetchStudentsByBatch = async (batch, semester) => {
@@ -460,12 +458,9 @@ function App() {
 
   const fetchStudentGrades = async () => {
     try {
-      const studentId = user?.institution_id || user?.user_id;
-      const data = await apiFetch(`/api/student/grades?student_id=${encodeURIComponent(studentId || "")}`);
-      setStudentGradesList(Array.isArray(data.grades) ? data.grades : []);
-    } catch (err) {
-      alert("ስህተት: " + err.message);
-    }
+      const data = await apiFetch(`/api/student/grades?student_id=${user.institution_id}`);
+      setStudentGradesList(data.grades || []);
+    } catch (err) { alert("ስህተት: " + err.message); }
   };
 
   
@@ -489,7 +484,7 @@ function App() {
       const assignVal = inputs.assignment !== undefined && inputs.assignment !== "" ? Number(inputs.assignment) : 0;
       const finalVal = inputs.final !== undefined && inputs.final !== "" ? Number(inputs.final) : 0;
       if (!gradeCourseCode || !gradeCourseCode.trim()) {
-        return alert("እባክዎ መጀመሪያ ከDropdown ኮርስ ይምረጡ!");
+        return alert("Please enter a Course Code first!");
       }
       await apiFetch("/api/teacher/add-grade", {
         method: "POST",
@@ -1484,50 +1479,37 @@ function App() {
             )}
 
             {activeForm === "viewExamResults" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '900px', margin: '30px auto' }}>
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Exam Results</h3>
-                <select 
-                  onChange={(e) => { setSelectedExamForResults(e.target.value); fetchExamResults(e.target.value); }} 
-                  style={{ width: '100%', padding: '10px', marginBottom: '15px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
-                >
+                <select onChange={(e) => { setSelectedExamForResults(e.target.value); fetchExamResults(e.target.value); }} className="admin-form" style={{ marginBottom: '15px' }}>
                   <option value="">Select Exam</option>
                   {teacherExams.map((exam) => (
-                    <option key={exam.exam_id} value={exam.exam_id}>
-                      {exam.course_code} - {exam.batch} ({exam.semester})
-                    </option>
+                    <option key={exam.exam_id} value={exam.exam_id}>{exam.course_code} - {exam.batch} ({exam.semester})</option>
                   ))}
                 </select>
 
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid #38bdf8' }}>
-                        <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
-                        <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
-                        <th style={{ padding: '10px', textAlign: 'left' }}>Answers</th>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                      <th style={{ padding: '10px', textAlign: 'left' }}>Answers</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {examResults.map((r, i) => (
+                      <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                        <td style={{ padding: '10px' }}>{r.student_id}</td>
+                        <td style={{ padding: '10px' }}>{r.full_name}</td>
+                        <td style={{ padding: '10px', fontSize: '12px', maxWidth: '400px', overflowX: 'auto' }}>
+                          {Object.entries(r.answers).map(([qIndex, ans]) => (
+                            <div key={qIndex}>Q{parseInt(qIndex) + 1}: {ans}</div>
+                          ))}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {examResults.map((r, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
-                          <td style={{ padding: '10px' }}>{r.student_id}</td>
-                          <td style={{ padding: '10px' }}>{r.full_name}</td>
-                          <td style={{ padding: '10px', fontSize: '13px', maxWidth: '500px', overflowX: 'auto' }}>
-                            {r.answers && typeof r.answers === 'object' ? (
-                              Object.entries(r.answers).map(([qIndex, ans]) => (
-                                <div key={qIndex} style={{ marginBottom: '4px' }}>
-                                  <strong>Q{parseInt(qIndex) + 1}:</strong> {String(ans)}
-                                </div>
-                              ))
-                            ) : (
-                              <span>{String(r.answers || "No answers")}</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
                 <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
@@ -1567,13 +1549,6 @@ function App() {
 }
 
 export default App;
-
-
-
-
-
-
-
 
 
 
