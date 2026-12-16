@@ -346,12 +346,22 @@ app.post("/api/student/submit-exam", async (req, res) => {
       return res.status(400).json({ error: "Student ID and Exam ID are required." });
     }
 
-    const cleanStudentId = String(student_id).trim();
-    const cleanExamId = Number(exam_id);
+    // student_id ከ institution_id (ለምሳሌ INU1600702) ወይም ከ user_id (INT) ሊመጣ ይችላል
+    let numericStudentId = Number(student_id);
+    if (isNaN(numericStudentId)) {
+      const [userRows] = await pool.query(
+        "SELECT user_id FROM users WHERE institution_id = ? LIMIT 1",
+        [String(student_id).trim()]
+      );
+      if (userRows.length === 0) {
+        return res.status(404).json({ error: "Student not found in users table." });
+      }
+      numericStudentId = userRows[0].user_id;
+    }
 
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
-      [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]
+      [numericStudentId, Number(exam_id), JSON.stringify(answers || {})]
     );
     res.json({ message: "Exam submitted successfully!" });
   } catch (err) {
@@ -775,6 +785,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

@@ -433,11 +433,19 @@ function App() {
     try {
       await apiFetch("/api/student/submit-exam", {
         method: "POST",
-        body: JSON.stringify({ student_id: user.institution_id, exam_id: activeExam.exam_id, answers: studentAnswers }),
+        body: JSON.stringify({
+          student_id: user.institution_id || user.user_id,
+          exam_id: activeExam.exam_id,
+          answers: studentAnswers
+        }),
       });
       alert("ፈተናው በተሳካ ሁኔታ ጨርሷል!");
-      setActiveExam(null); setStudentAnswers({}); setActiveForm("");
-    } catch (err) { alert("ስህተት: " + err.message); }
+      setActiveExam(null);
+      setStudentAnswers({});
+      setActiveForm("");
+    } catch (err) {
+      alert("ስህተት: " + err.message);
+    }
   };
 
   const fetchStudentsByBatch = async (batch, semester) => {
@@ -1549,6 +1557,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
