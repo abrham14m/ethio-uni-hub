@@ -386,8 +386,8 @@ function App() {
           course_code: examCourse.trim(),
           verification_code: examCode.trim(),
           teacher_id: user.institution_id,
-          batch: examBatch,
-          semester: examSemester,
+          batch: examBatch.trim(),
+          semester: examSemester.trim(),
           duration: Number(examDuration) || 30,
           questions: questionsArray
         }),
@@ -400,7 +400,17 @@ function App() {
   const handleStartExam = async (e) => {
     e.preventDefault();
     try {
-      const data = await apiFetch("/api/student/start-exam", { method: "POST", body: JSON.stringify({ student_id: user.institution_id, course_code: verifyCourse, verification_code: verifyCode }) });
+      if (!verifyCourse || !verifyCode) {
+        return alert("እባክዎ የኮርስ ኮድ እና የማረጋገጫ ቁጥር ያስገቡ!");
+      }
+      const data = await apiFetch("/api/student/start-exam", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: user.institution_id || user.user_id,
+          course_code: verifyCourse.trim(),
+          verification_code: verifyCode.trim()
+        })
+      });
       if (data.success) {
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
@@ -408,7 +418,9 @@ function App() {
         setTabSwitchCount(0);
         setActiveForm("takeExam");
       }
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) {
+      alert("ስህተት: " + err.message);
+    }
   };
 
   const handleSubmitExam = async () => {
@@ -1419,6 +1431,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

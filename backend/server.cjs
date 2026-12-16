@@ -274,31 +274,56 @@ app.post("/api/teacher/create-exam", async (req, res) => {
 app.post("/api/student/start-exam", async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
-    const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ?", [student_id]);
-    if (users.length === 0) return res.status(404).json({ error: "Student not found." });
-    
+    if (!student_id || !course_code || !verification_code) {
+      return res.status(400).json({ error: "Student ID, Course Code, and Verification Code are required." });
+    }
+
+    const [users] = await pool.query(
+      "SELECT batch, semester FROM users WHERE institution_id = ? OR user_id = ?",
+      [student_id.trim(), student_id.trim()]
+    );
+    if (users.length === 0) {
+      return res.status(404).json({ error: "Student not found." });
+    }
+
     const studentBatch = (users[0].batch || "").trim();
     const studentSemester = (users[0].semester || "Semester 2").trim();
 
     const [rows] = await pool.query(
       `SELECT * FROM exams 
-       WHERE LOWER(course_code) = LOWER(?) 
-         AND verification_code = ? 
-         AND batch = ? 
-         AND (semester = ? OR semester IS NULL OR semester = '')`,
+       WHERE LOWER(TRIM(course_code)) = LOWER(?) 
+         AND TRIM(verification_code) = ? 
+         AND LOWER(TRIM(batch)) = LOWER(?) 
+         AND (semester IS NULL OR TRIM(semester) = '' OR LOWER(TRIM(semester)) = LOWER(?))
+       ORDER BY exam_id DESC LIMIT 1`,
       [course_code.trim(), verification_code.trim(), studentBatch, studentSemester]
     );
 
     if (rows.length > 0) {
       const examData = rows[0];
-      examData.questions = JSON.parse(examData.questions);
-      res.json({ success: true, exam: examData });
-    } else {
-      res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
+      try {
+        examData.questions = JSON.parse(examData.questions);
+      } catch (e) {
+        examData.questions = [examData.questions];
+      }
+      return res.json({ success: true, exam: examData });
     }
+
+    // ለማረጋገጥ ማንኛውም ፈተና በcourse_code ብቻ ካለ ያሳይ (Debug)
+    const [debugRows] = await pool.query(
+      "SELECT exam_id, course_code, verification_code, batch, semester FROM exams WHERE LOWER(TRIM(course_code)) = LOWER(?)",
+      [course_code.trim()]
+    );
+    console.log("Start exam mismatch. Student:", studentBatch, studentSemester, "Found exams for course:", debugRows);
+
+    res.status(401).json({ 
+      success: false, 
+      error: "Invalid code, batch, or semester mismatch.",
+      debug: { studentBatch, studentSemester, requestedCourse: course_code, foundExams: debugRows }
+    });
   } catch (err) {
     console.error("Start exam error:", err);
-    res.status(500).json({ error: "Failed to start exam." });
+    res.status(500).json({ error: "Failed to start exam: " + err.message });
   }
 });
 
@@ -725,6 +750,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
