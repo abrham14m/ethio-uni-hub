@@ -493,38 +493,53 @@ app.get("/api/student/grades", async (req, res) => {
 app.get("/api/teacher/exam-results", async (req, res) => {
   try {
     const { exam_id } = req.query;
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
+    if (!exam_id) return res.json({ results: [] });
 
     const [rows] = await pool.query(
-      `SELECT er.student_id, u.full_name, er.answers, er.submitted_at FROM exam_results er JOIN users u ON er.student_id = u.institution_id WHERE er.exam_id = ?`,
-      [exam_id]
+      `SELECT er.result_id, er.student_id, er.answers, er.submitted_at,
+              COALESCE(u.full_name, er.student_id) AS full_name
+       FROM exam_results er
+       LEFT JOIN users u ON er.student_id = u.institution_id OR CAST(u.user_id AS CHAR) = CAST(er.student_id AS CHAR)
+       WHERE er.exam_id = ?
+       ORDER BY er.submitted_at DESC`,
+      [Number(exam_id)]
     );
-    res.json({ results: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch exam results." }); }
+
+    // answers JSON ን በትክክል መቀየር
+    const parsedResults = rows.map(r => {
+      let ans = {};
+      try {
+        ans = typeof r.answers === "string" ? JSON.parse(r.answers) : (r.answers || {});
+      } catch (e) {
+        ans = {};
+      }
+      return {
+        ...r,
+        answers: ans
+      };
+    });
+
+    res.json({ results: parsedResults });
+  } catch (err) {
+    console.error("Fetch exam-results error:", err);
+    res.status(500).json({ error: "Failed to fetch exam results: " + err.message });
+  }
 });
 
 app.get("/api/teacher/my-exams", async (req, res) => {
   try {
     const { teacher_id } = req.query;
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
+    if (!teacher_id) return res.json({ exams: [] });
 
-    const [rows] = await pool.query("SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC", [teacher_id]);
-    res.json({ exams: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch exams." }); }
+    const [rows] = await pool.query(
+      "SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC",
+      [String(teacher_id).trim()]
+    );
+    res.json({ exams: rows || [] });
+  } catch (err) {
+    console.error("Fetch my-exams error:", err);
+    res.status(500).json({ error: "Failed to fetch exams: " + err.message });
+  }
 });
 
 
@@ -922,6 +937,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

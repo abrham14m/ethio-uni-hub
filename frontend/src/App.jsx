@@ -1481,37 +1481,50 @@ function App() {
             )}
 
             {activeForm === "viewExamResults" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '900px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Exam Results</h3>
-                <select onChange={(e) => { setSelectedExamForResults(e.target.value); fetchExamResults(e.target.value); }} className="admin-form" style={{ marginBottom: '15px' }}>
+                <select 
+                  onChange={(e) => { setSelectedExamForResults(e.target.value); fetchExamResults(e.target.value); }} 
+                  style={{ width: '100%', padding: '10px', marginBottom: '15px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                >
                   <option value="">Select Exam</option>
                   {teacherExams.map((exam) => (
-                    <option key={exam.exam_id} value={exam.exam_id}>{exam.course_code} - {exam.batch} ({exam.semester})</option>
+                    <option key={exam.exam_id} value={exam.exam_id}>
+                      {exam.course_code} - {exam.batch} ({exam.semester})
+                    </option>
                   ))}
                 </select>
 
-                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #38bdf8' }}>
-                      <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
-                      <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
-                      <th style={{ padding: '10px', textAlign: 'left' }}>Answers</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {examResults.map((r, i) => (
-                      <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
-                        <td style={{ padding: '10px' }}>{r.student_id}</td>
-                        <td style={{ padding: '10px' }}>{r.full_name}</td>
-                        <td style={{ padding: '10px', fontSize: '12px', maxWidth: '400px', overflowX: 'auto' }}>
-                          {Object.entries(r.answers).map(([qIndex, ans]) => (
-                            <div key={qIndex}>Q{parseInt(qIndex) + 1}: {ans}</div>
-                          ))}
-                        </td>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Answers</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {examResults.map((r, i) => (
+                        <tr key={i} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                          <td style={{ padding: '10px' }}>{r.student_id}</td>
+                          <td style={{ padding: '10px' }}>{r.full_name}</td>
+                          <td style={{ padding: '10px', fontSize: '13px', maxWidth: '500px', overflowX: 'auto' }}>
+                            {r.answers && typeof r.answers === 'object' ? (
+                              Object.entries(r.answers).map(([qIndex, ans]) => (
+                                <div key={qIndex} style={{ marginBottom: '4px' }}>
+                                  <strong>Q{parseInt(qIndex) + 1}:</strong> {String(ans)}
+                                </div>
+                              ))
+                            ) : (
+                              <span>{String(r.answers || "No answers")}</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
               </div>
             )}
@@ -1551,6 +1564,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
