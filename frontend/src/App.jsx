@@ -467,18 +467,22 @@ function App() {
               <div className="gallery-item">
                 <img src="/download.jpg" alt="Main Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Main Campus Gate</div>
+                <p className="campus-desc">የእንጅባራ ዩኒቨርሲቲ ዋና መግቢያ በር — ማራኪ አረንጓዴ ግቢ፣ ዘመናዊ ህንፃዎች እና ሰላማዊ የመማሪያ አካባቢ።</p>
               </div>
               <div className="gallery-item">
                 <img src="/maxresdefault.jpg" alt="Campus Life" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Campus Life</div>
+                <p className="campus-desc">ተማሪዎች በግቢው ውስጥ የሚያደርጉት የትምህርትና የማህበራዊ ህይወት፣ የተለያዩ ክለቦችና የባህል ዝግጅቶች።</p>
               </div>
               <div className="gallery-item">
                 <img src="/photo_2.jpg" alt="Students" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">Students</div>
+                <p className="campus-desc">ንቁ ተማሪዎች በቤተ-መጻህፍት፣ በላቦራቶሪ እና በዘመናዊ የኮምፒውተር አዳራሾች ውስጥ በትጋት ሲማሩ።</p>
               </div>
               <div className="gallery-item">
                 <img src="/INU_Conference_01.png" alt="International Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
                 <div className="gallery-caption">International Conference</div>
+                <p className="campus-desc">የዓለም አቀፍ ጉባኤ፡ AI፣ የሳይበር ደህንነት እና ዲጂታል ኢኮኖሚ — በነሐሴ 16, 2026 በኢንጅባራ ዩኒቨርሲቲ።</p>
               </div>
             </div>
           </section>
@@ -1242,6 +1246,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

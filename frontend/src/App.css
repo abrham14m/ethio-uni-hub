@@ -20,7 +20,6 @@ html, body, #root {
   overflow-x: hidden;
 }
 
-/* Animated Glowing Wave Layer 1 (Top Network Wave) */
 body::before {
   content: "";
   position: fixed;
@@ -41,7 +40,6 @@ body::before {
   pointer-events: none;
 }
 
-/* Animated Glowing Wave Layer 2 (Bottom Teal/Cyan Light Waves) */
 body::after {
   content: "";
   position: fixed;
@@ -67,7 +65,7 @@ body::after {
   100% { transform: translateX(35px) scaleY(1.12); opacity: 0.95; }
 }
 
-/* ================= GLOBAL TRANSPARENT WRAPPERS ================= */
+/* ================= WRAPPERS ================= */
 .home-page-wrapper, .about-page-wrapper, .dashboard-wrapper, .login-container-dark {
   background: transparent !important;
   color: #fff !important;
@@ -122,7 +120,7 @@ body::after {
   transform: translateY(-2px);
 }
 
-/* ================= UNIVERSAL ATTRACTIVE BUTTONS (LIKE LOGIN) ================= */
+/* ================= BUTTONS ================= */
 .btn-primary, .btn-hero, .btn-submit-dark, .btn-admin, .dash-action-btn, .btn-logout, button[type="submit"] {
   background: linear-gradient(135deg, #0284c7, #22d3ee, #2dd4bf, #facc15) !important;
   background-size: 220% 220% !important;
@@ -154,13 +152,66 @@ button[style*="dc2626"], .btn-cancel {
   100% { background-position: 0% 50%; }
 }
 
-/* ================= HERO & HOME / ABOUT CARDS (GLASS CYAN-GOLD) ================= */
+/* ================= LOGIN FIX (Logo size & circle) ================= */
+.login-card-dark {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  background: linear-gradient(145deg, rgba(6, 42, 74, 0.85), rgba(4, 24, 43, 0.92)) !important;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.6) !important;
+  border-radius: 24px;
+  padding: 35px 30px;
+  box-shadow: 0 0 45px rgba(56, 189, 248, 0.3), inset 0 0 20px rgba(56, 189, 248, 0.1) !important;
+  animation: cardFloat 4s ease-in-out infinite;
+}
+
+.login-glow-circle {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.35), rgba(4, 24, 43, 0.95));
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 35px rgba(56, 189, 248, 0.8), 0 0 70px rgba(45, 212, 191, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden; /* ሎጎው ከክቡ እንዳይወጣ */
+  animation: pulseGlow 2.5s infinite alternate;
+}
+
+.login-glow-circle img {
+  width: 75px !important;
+  height: 75px !important;
+  max-width: 75px !important;
+  max-height: 75px !important;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 4px;
+}
+
+.welcome-text {
+  color: #facc15;
+  font-size: 18px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+}
+
+.sub-welcome-text {
+  color: #67e8f9;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* ================= HERO & INFO ================= */
 .hero-section, .about-hero {
   background: rgba(6, 35, 62, 0.65) !important;
   backdrop-filter: blur(16px);
   border: 1px solid rgba(103, 232, 249, 0.55);
   border-radius: 24px;
-  padding: 50px 35px;
+  padding: 45px 30px;
   text-align: center;
   margin-bottom: 35px;
   box-shadow: 0 0 40px rgba(34, 211, 238, 0.3), inset 0 0 25px rgba(45, 212, 191, 0.15);
@@ -180,6 +231,7 @@ button[style*="dc2626"], .btn-cancel {
   margin: 0 auto 25px;
 }
 
+/* ================= VERTICAL PHOTO GALLERY ================= */
 .section-title {
   text-align: center;
   font-size: 28px;
@@ -188,49 +240,105 @@ button[style*="dc2626"], .btn-cancel {
   text-shadow: 0 0 14px rgba(56, 189, 248, 0.7);
 }
 
-.gallery-grid, .info-section, .about-grid {
+.gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 22px;
-  margin-bottom: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 25px;
+  margin-bottom: 40px;
+  align-items: stretch;
 }
 
-.gallery-item, .info-card, .about-card, .welcome-card, .admin-card, .login-card-dark {
-  background: linear-gradient(145deg, rgba(6, 42, 74, 0.78), rgba(4, 24, 43, 0.88)) !important;
+.gallery-item {
+  background: linear-gradient(145deg, rgba(6, 42, 74, 0.8), rgba(4, 24, 43, 0.9)) !important;
   backdrop-filter: blur(16px);
   border: 1px solid rgba(56, 189, 248, 0.55) !important;
   border-radius: 20px;
   overflow: hidden;
-  padding: 24px;
+  padding: 18px;
   transition: all 0.3s ease;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(34, 211, 238, 0.2) !important;
+  display: flex;
+  flex-direction: column;
 }
 
-.gallery-item:hover, .info-card:hover, .about-card:hover, .welcome-card:hover {
+.gallery-item:hover {
   transform: translateY(-6px);
   border-color: #facc15 !important;
   box-shadow: 0 0 30px rgba(56, 189, 248, 0.75), 0 0 15px rgba(250, 204, 21, 0.55) !important;
 }
 
+/* Vertical Photo Styling (Portrait) */
 .gallery-item img {
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
+  width: 100% !important;
+  height: 340px !important; /* ቁመታዊ (Vertical) እንዲሆን */
+  object-fit: cover !important;
   border-radius: 14px;
-  margin-bottom: 12px;
-  border: 1px solid rgba(103, 232, 249, 0.3);
+  margin-bottom: 14px;
+  border: 1px solid rgba(103, 232, 249, 0.35);
+  transition: transform 0.4s ease;
 }
 
-.gallery-caption, .info-card h3, .about-card h2 {
+.gallery-item:hover img {
+  transform: scale(1.05);
+}
+
+.gallery-caption {
+  color: #facc15 !important;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 8px;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.5);
+}
+
+/* በፎቶዎች መካከል የሚታይ የግቢ ገላጭ ጽሑፍ */
+.campus-desc {
+  color: #e0f2fe;
+  font-size: 14.5px;
+  line-height: 1.6;
+  text-align: center;
+  padding: 8px 6px 0;
+  border-top: 1px dashed rgba(56, 189, 248, 0.35);
+  margin-top: auto;
+}
+
+/* ================= INFO & ABOUT CARDS (VERTICAL STYLE) ================= */
+.info-section, .about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 25px;
+  margin-bottom: 30px;
+}
+
+.info-card, .about-card {
+  background: linear-gradient(145deg, rgba(6, 42, 74, 0.78), rgba(4, 24, 43, 0.88)) !important;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.55) !important;
+  border-radius: 20px;
+  padding: 25px;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(34, 211, 238, 0.2) !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.info-card:hover, .about-card:hover {
+  transform: translateY(-6px);
+  border-color: #facc15 !important;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.75), 0 0 15px rgba(250, 204, 21, 0.55) !important;
+}
+
+.info-card h3, .about-card h2 {
   color: #facc15 !important;
   text-align: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   font-weight: bold;
   text-shadow: 0 0 8px rgba(250, 204, 21, 0.5);
 }
 
 .about-icon {
-  font-size: 38px;
+  font-size: 40px;
   text-align: center;
   margin-bottom: 10px;
 }
@@ -239,42 +347,10 @@ button[style*="dc2626"], .btn-cancel {
   color: #e0f2fe;
   line-height: 1.7;
   font-size: 15px;
+  text-align: center;
 }
 
-/* ================= LOGIN CARD & FORMS ================= */
-.login-glow-circle {
-  width: 145px;
-  height: 145px;
-  margin: 0 auto 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.35), rgba(4, 24, 43, 0.95));
-  border: 2px solid #38bdf8;
-  box-shadow: 0 0 35px rgba(56, 189, 248, 0.8), 0 0 70px rgba(45, 212, 191, 0.45);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  animation: pulseGlow 2.5s infinite alternate;
-}
-
-@keyframes pulseGlow {
-  0% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.6); }
-  100% { box-shadow: 0 0 45px rgba(45, 212, 191, 0.9), 0 0 80px rgba(250, 204, 21, 0.4); }
-}
-
-.welcome-text {
-  color: #facc15;
-  font-size: 20px;
-  letter-spacing: 2px;
-  text-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
-}
-
-.sub-welcome-text {
-  color: #67e8f9;
-  font-size: 12px;
-  font-weight: bold;
-}
-
+/* ================= FORMS & INPUTS ================= */
 .form-group-dark label {
   color: #67e8f9;
   font-weight: 600;
@@ -321,4 +397,5 @@ td {
   .navbar { padding: 12px 18px; flex-direction: column; gap: 10px; }
   .hero-content h1, .about-hero h1 { font-size: 28px; }
   .nav-links { display: flex; flex-wrap: wrap; justify-content: center; }
+  .gallery-item img { height: 280px !important; }
 }
