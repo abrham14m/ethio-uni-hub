@@ -78,6 +78,7 @@ function App() {
   const [gradeMid, setGradeMid] = useState("");
   const [gradeAssignment, setGradeAssignment] = useState("");
   const [gradeFinal, setGradeFinal] = useState("");
+  const [gradeInputs, setGradeInputs] = useState({});
 
   // Exam Results
   const [teacherExams, setTeacherExams] = useState([]);
@@ -1381,6 +1382,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
