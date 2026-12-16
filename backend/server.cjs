@@ -299,26 +299,36 @@ app.post("/api/student/start-exam", async (req, res) => {
 
     if (rows.length > 0) {
       const examData = rows[0];
-      let parsedQuestions = [];
+      let rawQuestions = [];
       try {
-        const raw = examData.questions;
-        if (Array.isArray(raw)) {
-          parsedQuestions = raw;
-        } else if (typeof raw === "string") {
-          if (raw.trim().startsWith("[")) {
-            parsedQuestions = JSON.parse(raw);
-          } else {
-            // በቁጥር 1. 2. 3. ወይም 1) 2) መክፈል
-            parsedQuestions = raw
-              .split(/\n(?=\d+[\.\)\-])/)
-              .map(q => q.trim())
-              .filter(q => q.length > 0);
-          }
-        }
+        rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions;
       } catch (e) {
-        parsedQuestions = String(examData.questions).split(/\n(?=\d+[\.\)\-])/).map(q => q.trim()).filter(Boolean);
+        rawQuestions = [String(examData.questions)];
       }
-      examData.questions = parsedQuestions;
+
+      // የArray አባላትን ወደ እውነተኛ ጥያቄዎች መቀየር
+      const groupedQuestions = [];
+      let currentQuestion = "";
+
+      for (let i = 0; i < rawQuestions.length; i++) {
+        const item = String(rawQuestions[i]).trim();
+        if (!item) continue;
+
+        // አዲስ ጥያቄ መጀመሩን የሚያሳዩ ምልክቶች (1.፣ 2.፣ 3.፣ ...)
+        const isNewQuestion = /^\d+[\.\)\-]\s/.test(item);
+
+        if (isNewQuestion && currentQuestion !== "") {
+          groupedQuestions.push(currentQuestion.trim());
+          currentQuestion = item;
+        } else {
+          currentQuestion += "\n" + item;
+        }
+      }
+      if (currentQuestion.trim() !== "") {
+        groupedQuestions.push(currentQuestion.trim());
+      }
+
+      examData.questions = groupedQuestions;
       return res.json({ success: true, exam: examData });
     }
 
@@ -761,6 +771,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
