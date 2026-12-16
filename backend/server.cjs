@@ -29,6 +29,15 @@ app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.post("/api/login", async (req, res) => {
   try {
     const { institution_id, password } = req.body;
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
     const user = rows[0];
     
@@ -89,6 +98,15 @@ app.post("/api/student/save-chat", async (req, res) => {
 
 app.get("/api/student/chat-history", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC", [req.query.student_id]);
     res.json({ history: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch chat." }); }
@@ -112,6 +130,15 @@ app.post("/api/post-news", async (req, res) => {
 
 app.get("/api/news", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT * FROM news ORDER BY created_at DESC");
     res.json({ news: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch news." }); }
@@ -154,6 +181,15 @@ app.post("/api/assign-course", async (req, res) => {
 // 12-15: Get Data
 app.get("/api/colleges", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT * FROM colleges");
     res.json({ colleges: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch colleges." }); }
@@ -161,6 +197,15 @@ app.get("/api/colleges", async (req, res) => {
 
 app.get("/api/dean/departments", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT * FROM departments WHERE college_id = ?", [req.query.college_id]);
     res.json({ departments: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
@@ -168,6 +213,15 @@ app.get("/api/dean/departments", async (req, res) => {
 
 app.get("/api/courses-list", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT * FROM courses");
     res.json({ courses: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch courses." }); }
@@ -175,6 +229,15 @@ app.get("/api/courses-list", async (req, res) => {
 
 app.get("/api/users", async (req, res) => {
   try {
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
     res.json({ users: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch users." }); }
@@ -196,6 +259,15 @@ app.get("/api/teacher/my-courses", async (req, res) => {
   try {
     const { teacher_id } = req.query;
     if (!teacher_id) return res.json({ courses: [] });
+
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
 
     const [rows] = await pool.query(
       `SELECT ta.course_code, 
@@ -245,6 +317,15 @@ app.get("/api/teacher/students-by-batch", async (req, res) => {
       params.push(semester);
     }
 
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query(query, params);
     res.json({ students: rows || [] });
   } catch (err) {
@@ -286,6 +367,15 @@ app.post("/api/student/start-exam", async (req, res) => {
 
     const studentBatch = (users[0].batch || "").trim();
     const studentSemester = (users[0].semester || "Semester 2").trim();
+
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
 
     const [rows] = await pool.query(
       `SELECT * FROM exams 
@@ -346,26 +436,30 @@ app.post("/api/student/submit-exam", async (req, res) => {
       return res.status(400).json({ error: "Student ID and Exam ID are required." });
     }
 
-    let numericStudentId = Number(student_id);
-    if (isNaN(numericStudentId)) {
-      // student_id እንደ institution_id (ለምሳሌ INU1600702) ከመጣ ትክክለኛውን user_id ፈልግ
-      const [userRows] = await pool.query(
-        "SELECT user_id FROM users WHERE institution_id = ? LIMIT 1",
-        [String(student_id).trim()]
-      );
-      if (userRows.length === 0) {
-        return res.status(404).json({ error: "Student not found in users table." });
-      }
-      numericStudentId = userRows[0].user_id;
+    const cleanStudentId = String(student_id).trim();
+    const cleanExamId = Number(exam_id);
+
+    // 1. ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ (ድጋሚ እንዳይፈትን)
+    const [existing] = await pool.query(
+      "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
+      [cleanStudentId, cleanExamId]
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "You have already taken this exam. Retaking is not allowed." });
     }
 
+    // 2. ውጤቱን ማስገባት
     await pool.query(
       "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
-      [numericStudentId, Number(exam_id), JSON.stringify(answers || {})]
+      [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]
     );
     res.json({ message: "Exam submitted successfully!" });
   } catch (err) {
     console.error("Submit exam error:", err);
+    // Duplicate key error ከተፈጠረ ተጠቃሚ ወዳጃዊ መልእክት መስጠት
+    if (err.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ error: "You have already submitted this exam." });
+    }
     res.status(500).json({ error: "Failed to submit exam: " + err.message });
   }
 });
@@ -375,6 +469,15 @@ app.post("/api/student/submit-exam", async (req, res) => {
 app.get("/api/student/grades", async (req, res) => {
   try {
     const { student_id } = req.query;
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?", [student_id]);
     res.json({ grades: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
@@ -383,6 +486,15 @@ app.get("/api/student/grades", async (req, res) => {
 app.get("/api/teacher/exam-results", async (req, res) => {
   try {
     const { exam_id } = req.query;
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query(
       `SELECT er.student_id, u.full_name, er.answers, er.submitted_at FROM exam_results er JOIN users u ON er.student_id = u.institution_id WHERE er.exam_id = ?`,
       [exam_id]
@@ -394,6 +506,15 @@ app.get("/api/teacher/exam-results", async (req, res) => {
 app.get("/api/teacher/my-exams", async (req, res) => {
   try {
     const { teacher_id } = req.query;
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query("SELECT exam_id, course_code, batch, semester, created_at FROM exams WHERE teacher_id = ? ORDER BY created_at DESC", [teacher_id]);
     res.json({ exams: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch exams." }); }
@@ -509,6 +630,15 @@ app.get("/api/student-grades", async (req, res) => {
     const { dept_id } = req.query;
     let query = "SELECT u.full_name, u.institution_id, g.score, g.grade FROM grades g JOIN users u ON g.student_id = u.user_id WHERE u.dept_id = ?";
     let params = [dept_id];
+        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    const [alreadyTaken] = await pool.query(
+      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
+      [student_id.trim(), course_code.trim()]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    }
+
     const [rows] = await pool.query(query, params);
     res.json({ grades: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch grades." }); }
@@ -785,6 +915,8 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
+
 
 
 
