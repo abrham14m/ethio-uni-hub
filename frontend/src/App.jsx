@@ -289,7 +289,7 @@ function App() {
   const handleRegisterStudent = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-student", { method: "POST", body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear }) });
+      await apiFetch("/api/register-student", { method: "POST", body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear || "1st Year" }) });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
       setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setStudentYear(""); setActiveForm("");
     } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
@@ -398,7 +398,7 @@ function App() {
 
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
-      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}`);
+      const data = await apiFetch(`/api/teacher/students-by-batch?batch=${batch}&semester=${semester}&teacher_id=${user.institution_id}`);
       setBatchStudents(data.students || []);
     } catch (err) { alert("ስህተት: " + err.message); }
   };
@@ -813,14 +813,7 @@ function App() {
                     <option value="Semester 1">Semester 1</option>
                     <option value="Semester 2">Semester 2</option>
                   </select>
-                  <select value={studentYear} onChange={(e) => setStudentYear(e.target.value)} required>
-                    <option value="">Select Year</option>
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                    <option value="5th Year">5th Year</option>
-                  </select>
+
                   <button type="submit" className="btn-admin">Register Student</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -1282,6 +1275,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 

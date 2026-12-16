@@ -129,7 +129,8 @@ app.post("/api/register-teacher", async (req, res) => {
 app.post("/api/register-student", async (req, res) => {
   try {
     const { student_name, student_id, password, dept_id, batch, semester, year } = req.body;
-    await pool.query("INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, year, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?, ?)", [student_id, student_name, dept_id, batch, semester, year, password]);
+    if (!dept_id) return res.status(400).json({ error: "Department ID is required." });
+    await pool.query("INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, year, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?, ?)", [student_id, student_name, dept_id, batch, semester, year || "1st Year", password]);
     res.json({ message: "Student registered!" });
   } catch (err) { res.status(500).json({ error: "Failed to register student." }); }
 });
@@ -190,10 +191,25 @@ app.delete("/api/users/:id", async (req, res) => {
 
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
-    const { batch, semester } = req.query;
-    let query = "SELECT user_id, full_name, institution_id, batch, semester FROM users WHERE role = 'student' AND batch = ?";
+    const { batch, semester, teacher_id } = req.query;
+    let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ?";
     let params = [batch];
-    if (semester) { query += " AND semester = ?"; params.push(semester); }
+
+    // የተማሪው የተመዘገበበትን dept_id ከመምህሩ dept_id ጋር ማመሳሰል
+    if (teacher_id) {
+      const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
+      if (teacherRows.length > 0 && teacherRows[0].dept_id) {
+        query += " AND dept_id = ?";
+        params.push(teacherRows[0].dept_id);
+      } else {
+        return res.json({ students: [] });
+      }
+    }
+
+    if (semester) {
+      query += " AND semester = ?";
+      params.push(semester);
+    }
     const [rows] = await pool.query(query, params);
     res.json({ students: rows });
   } catch (err) { res.status(500).json({ error: "Failed to fetch students." }); }
@@ -659,6 +675,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
