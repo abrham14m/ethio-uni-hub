@@ -128,9 +128,9 @@ app.post("/api/register-teacher", async (req, res) => {
 
 app.post("/api/register-student", async (req, res) => {
   try {
-    const { student_name, student_id, password, dept_id, batch, semester, year } = req.body;
+    const { student_name, student_id, password, dept_id, batch, semester } = req.body;
     if (!dept_id) return res.status(400).json({ error: "Department ID is required." });
-    await pool.query("INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, year, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?, ?)", [student_id, student_name, dept_id, batch, semester, year || "1st Year", password]);
+    await pool.query("INSERT INTO users (institution_id, full_name, role, dept_id, batch, semester, password_hash) VALUES (?, ?, 'student', ?, ?, ?, ?)", [student_id, student_name, dept_id, batch, semester, password]);
     res.json({ message: "Student registered!" });
   } catch (err) { res.status(500).json({ error: "Failed to register student." }); }
 });
@@ -675,6 +675,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 

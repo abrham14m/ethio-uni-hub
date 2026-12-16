@@ -289,7 +289,7 @@ function App() {
   const handleRegisterStudent = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/register-student", { method: "POST", body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester, year: studentYear || "1st Year" }) });
+      await apiFetch("/api/register-student", { method: "POST", body: JSON.stringify({ student_name: studentName, student_id: studentId, password: studentPassword, dept_id: user.dept_id, batch: studentBatch, semester: studentSemester }) });
       alert("ተማሪ በተሳካ ሁኔታ ተመዝግቧል!");
       setStudentName(""); setStudentId(""); setStudentPassword(""); setStudentBatch(""); setStudentSemester(""); setStudentYear(""); setActiveForm("");
     } catch (err) { alert("ተማሪ መመዝገብ አልተቻለም፡ " + err.message); }
@@ -1275,6 +1275,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
