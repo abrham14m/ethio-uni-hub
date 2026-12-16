@@ -484,12 +484,16 @@ function App() {
           </section>
           <section className="info-section">
             <div className="info-card">
-              <h3>First International Conference</h3>
-              <p>AI, Cybersecurity, and Digital Economy. Join us on May 16, 2026.</p>
+              <h3>🎓 About INU Hub</h3>
+              <p>INU Hub is the official digital campus portal of Injibara University, integrating academic management, online examinations, AI assistance, and Telegram services for students and staff.</p>
             </div>
             <div className="info-card">
-              <h3>Explore Your Potential</h3>
-              <p>Injibara University is committed to quality teaching, research, and community service.</p>
+              <h3>🤖 Telegram Bot (@INU_STU_BOT)</h3>
+              <p>Check your grades (Mid, Assignment, Final) and ask AI questions anytime via Telegram. Just send your Student ID (e.g., s1234) or course code + ID (e.g., DS001 s1234) to our bot.</p>
+            </div>
+            <div className="info-card">
+              <h3>🌍 First International Conference</h3>
+              <p>AI, Cybersecurity, and Digital Economy. Join us on May 16, 2026 at Injibara University main campus.</p>
             </div>
           </section>
         </div>
@@ -534,6 +538,23 @@ function App() {
               <p>
                 To be a leading and competitive university in teaching, research, and community engagement in Ethiopia and across Africa. 
                 We envision a future where technology and education work hand in hand to solve real-world problems.
+              </p>
+            </div>
+            <div className="about-card">
+              <div className="about-icon">🌐</div>
+              <h2>About INU Hub Website</h2>
+              <p>
+                INU Hub is built with modern web technologies (React, Node.js, MySQL) and deployed on Render. 
+                It provides a unified interface for Admins, Deans, Department Heads, Teachers, and Students to manage academic workflows, 
+                take proctored online exams, and access AI-powered support in Amharic and English.
+              </p>
+            </div>
+            <div className="about-card">
+              <div className="about-icon">📱</div>
+              <h2>Telegram Bot Integration</h2>
+              <p>
+                Our Telegram bot (<strong>@INU_STU_BOT</strong>) lets students query their grades and ask AI questions without opening a browser. 
+                It supports both all-course grade lookup and specific course lookup, making academic info accessible even on low-bandwidth connections.
               </p>
             </div>
           </div>
@@ -1221,6 +1242,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

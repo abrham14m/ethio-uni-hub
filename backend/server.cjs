@@ -63,12 +63,12 @@ app.post("/api/ai/chat", async (req, res) => {
     const prompt = `${systemPrompt}\n\nUser Question: ${message}`;
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-    const geminiRes = await fetch(geminiUrl, {
+    const controller = new AbortController(); const timeoutId = setTimeout(() => controller.abort(), 25000); const geminiRes = await fetch(geminiUrl, { signal: controller.signal,
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 2048 } }),
     });
 
-    const geminiData = await geminiRes.json();
+    clearTimeout(timeoutId); const geminiData = await geminiRes.json();
     if (!geminiRes.ok) return res.status(500).json({ error: "Gemini API returned an error." });
 
     const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
@@ -519,10 +519,14 @@ async function handleUpdate(update) {
       body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" })
     });
     const data = await res.json();
-    await tgApi("sendMessage", { chat_id: chatId, text: data.reply || "ምንም መልስ አልተገኘም።" });
+    if (data.reply) {
+      await tgApi("sendMessage", { chat_id: chatId, text: data.reply });
+    } else {
+      await tgApi("sendMessage", { chat_id: chatId, text: "ይቅርታ፣ AI ረዳቱ አሁን ምላሽ መስጠት አልቻለም። እባክዎ በኋላ ይሞክሩ ወይም የተማሪ መታወቂያዎን ይላኩ።" });
+    }
   } catch (err) {
     console.error("Bot AI error:", err);
-    await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል። እባክዎ በኋላ ይሞክሩ።" });
+    await tgApi("sendMessage", { chat_id: chatId, text: "የኔትወርክ ስህተት ተፈጥሯል። እባክዎ ትንሽ ቆይተው ይሞክሩ።" });
   }
 }
 
@@ -655,6 +659,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
