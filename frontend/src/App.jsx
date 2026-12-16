@@ -398,13 +398,17 @@ function App() {
 
   const fetchStudentsByBatch = async (batch, semester) => {
     try {
-      if (!batch) return alert("እባክዎ መጀመሪያ Batch ይምረጡ!");
-      const query = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}&teacher_id=${encodeURIComponent(user?.institution_id || "")}&dept_id=${encodeURIComponent(user?.dept_id || "")}`;
-      const data = await apiFetch(query);
-      setBatchStudents(data.students || []);
-    } catch (err) { 
-      console.error(err);
-      alert("ስህተት: " + err.message); 
+      if (!batch) {
+        setBatchStudents([]);
+        return;
+      }
+      const url = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}&teacher_id=${encodeURIComponent(user?.institution_id || "")}&dept_id=${encodeURIComponent(user?.dept_id || "")}`;
+      const data = await apiFetch(url);
+      setBatchStudents(Array.isArray(data.students) ? data.students : []);
+    } catch (err) {
+      console.error("Fetch students error:", err);
+      setBatchStudents([]);
+      alert("ስህተት: " + err.message);
     }
   };
 
@@ -435,22 +439,23 @@ function App() {
       const midVal = inputs.mid !== undefined && inputs.mid !== "" ? Number(inputs.mid) : 0;
       const assignVal = inputs.assignment !== undefined && inputs.assignment !== "" ? Number(inputs.assignment) : 0;
       const finalVal = inputs.final !== undefined && inputs.final !== "" ? Number(inputs.final) : 0;
-      
       if (!gradeCourseCode || !gradeCourseCode.trim()) {
-        return alert("እባክዎ መጀመሪያ የኮርስ ኮድ (Course Code) ያስገቡ!");
+        return alert("እባክዎ መጀመሪያ የኮርስ ኮድ ያስገቡ!");
       }
-      await apiFetch("/api/teacher/add-grade", { 
-        method: "POST", 
-        body: JSON.stringify({ 
-          student_id: studentId, 
-          course_code: gradeCourseCode.trim(), 
-          mid: midVal, 
-          assignment: assignVal, 
-          final: finalVal 
-        }) 
+      await apiFetch("/api/teacher/add-grade", {
+        method: "POST",
+        body: JSON.stringify({
+          student_id: studentId,
+          course_code: gradeCourseCode.trim(),
+          mid: midVal,
+          assignment: assignVal,
+          final: finalVal
+        })
       });
       alert("ውጤት በተሳካ ሁኔታ ተመዝግቧል!");
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) {
+      alert("ስህተት: " + err.message);
+    }
   };
 
   const fetchTeacherExams = async () => {
@@ -1189,18 +1194,17 @@ function App() {
             {activeForm === "addGrades" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '950px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Add/Manage Grades</h3>
-                <input 
-                  type="text" 
-                  placeholder="Course Code (e.g. ITec3102)" 
-                  value={gradeCourseCode} 
-                  onChange={(e) => setGradeCourseCode(e.target.value)} 
-                  className="admin-form" 
-                  style={{ marginBottom: '15px', width: '100%', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }} 
+                <input
+                  type="text"
+                  placeholder="Course Code (e.g. ITec3102)"
+                  value={gradeCourseCode}
+                  onChange={(e) => setGradeCourseCode(e.target.value)}
+                  style={{ marginBottom: '15px', width: '100%', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
                 />
-                
                 <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-                  <select 
-                    onChange={(e) => setSelectedBatchForStudents(e.target.value)} 
+                  <select
+                    value={selectedBatchForStudents}
+                    onChange={(e) => setSelectedBatchForStudents(e.target.value)}
                     style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
                   >
                     <option value="">Select Batch</option>
@@ -1208,17 +1212,19 @@ function App() {
                       <option key={i + 1} value={`Batch ${i + 1}`}>Batch {i + 1}</option>
                     ))}
                   </select>
-                  <select 
-                    onChange={(e) => setSelectedSemesterForStudents(e.target.value)} 
+                  <select
+                    value={selectedSemesterForStudents}
+                    onChange={(e) => setSelectedSemesterForStudents(e.target.value)}
                     style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
                   >
                     <option value="">Select Semester</option>
                     <option value="Semester 1">Semester 1</option>
                     <option value="Semester 2">Semester 2</option>
                   </select>
-                  <button 
-                    onClick={() => fetchStudentsByBatch(selectedBatchForStudents, selectedSemesterForStudents)} 
-                    className="btn-admin" 
+                  <button
+                    type="button"
+                    onClick={() => fetchStudentsByBatch(selectedBatchForStudents, selectedSemesterForStudents)}
+                    className="btn-admin"
                     style={{ padding: '10px 24px' }}
                   >
                     Filter
@@ -1239,7 +1245,7 @@ function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {Array.isArray(batchStudents) && batchStudents.map((s, idx) => {
+                      {batchStudents.map((s, idx) => {
                         const inputs = gradeInputs[s.institution_id] || {};
                         const { total, letter } = calculateGrade(inputs.mid, inputs.assignment, inputs.final);
                         return (
@@ -1247,47 +1253,48 @@ function App() {
                             <td style={{ padding: '10px' }}>{s.institution_id}</td>
                             <td style={{ padding: '10px' }}>{s.full_name}</td>
                             <td style={{ padding: '10px' }}>
-                              <input 
-                                type="number" 
-                                placeholder="0" 
-                                value={inputs.mid ?? ""} 
-                                onChange={(e) => setGradeInputs({ 
-                                  ...gradeInputs, 
-                                  [s.institution_id]: { ...gradeInputs[s.institution_id], mid: e.target.value } 
-                                })} 
-                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }} 
+                              <input
+                                type="number"
+                                placeholder="0"
+                                value={inputs.mid ?? ""}
+                                onChange={(e) => setGradeInputs({
+                                  ...gradeInputs,
+                                  [s.institution_id]: { ...gradeInputs[s.institution_id], mid: e.target.value }
+                                })}
+                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }}
                               />
                             </td>
                             <td style={{ padding: '10px' }}>
-                              <input 
-                                type="number" 
-                                placeholder="0" 
-                                value={inputs.assignment ?? ""} 
-                                onChange={(e) => setGradeInputs({ 
-                                  ...gradeInputs, 
-                                  [s.institution_id]: { ...gradeInputs[s.institution_id], assignment: e.target.value } 
-                                })} 
-                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }} 
+                              <input
+                                type="number"
+                                placeholder="0"
+                                value={inputs.assignment ?? ""}
+                                onChange={(e) => setGradeInputs({
+                                  ...gradeInputs,
+                                  [s.institution_id]: { ...gradeInputs[s.institution_id], assignment: e.target.value }
+                                })}
+                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }}
                               />
                             </td>
                             <td style={{ padding: '10px' }}>
-                              <input 
-                                type="number" 
-                                placeholder="0" 
-                                value={inputs.final ?? ""} 
-                                onChange={(e) => setGradeInputs({ 
-                                  ...gradeInputs, 
-                                  [s.institution_id]: { ...gradeInputs[s.institution_id], final: e.target.value } 
-                                })} 
-                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }} 
+                              <input
+                                type="number"
+                                placeholder="0"
+                                value={inputs.final ?? ""}
+                                onChange={(e) => setGradeInputs({
+                                  ...gradeInputs,
+                                  [s.institution_id]: { ...gradeInputs[s.institution_id], final: e.target.value }
+                                })}
+                                style={{ width: '70px', padding: '6px', borderRadius: '6px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8' }}
                               />
                             </td>
                             <td style={{ padding: '10px', fontWeight: 'bold', color: '#facc15' }}>
                               {total} ({letter})
                             </td>
                             <td style={{ padding: '10px' }}>
-                              <button 
-                                onClick={() => handleAddGrade(s.institution_id)} 
+                              <button
+                                type="button"
+                                onClick={() => handleAddGrade(s.institution_id)}
                                 style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
                               >
                                 Save
@@ -1374,6 +1381,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

@@ -191,23 +191,11 @@ app.delete("/api/users/:id", async (req, res) => {
 
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
-    const { batch, semester, teacher_id, dept_id } = req.query;
+    const { batch, semester } = req.query;
     if (!batch) return res.json({ students: [] });
 
     let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ?";
     let params = [batch];
-
-    // በ teacher_id ወይም በ dept_id ማጣራት (teacher_id ካልተላከ dept_id ይጠቀማል)
-    if (teacher_id) {
-      const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
-      if (teacherRows.length > 0 && teacherRows[0].dept_id) {
-        query += " AND dept_id = ?";
-        params.push(teacherRows[0].dept_id);
-      }
-    } else if (dept_id) {
-      query += " AND dept_id = ?";
-      params.push(dept_id);
-    }
 
     if (semester && semester.trim() !== "") {
       query += " AND semester = ?";
@@ -682,6 +670,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
