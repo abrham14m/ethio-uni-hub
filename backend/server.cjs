@@ -29,29 +29,36 @@ app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.post("/api/login", async (req, res) => {
   try {
     const { institution_id, password } = req.body;
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
+    if (!institution_id || !password) {
+      return res.status(400).json({ error: "Institution ID and password are required." });
     }
 
-    const [rows] = await pool.query("SELECT * FROM users WHERE institution_id = ?", [institution_id]);
+    const [rows] = await pool.query(
+      "SELECT * FROM users WHERE institution_id = ? LIMIT 1",
+      [String(institution_id).trim()]
+    );
     const user = rows[0];
-    
-    if (!user || user.password_hash !== password) {
+
+    if (!user || user.password_hash !== String(password)) {
       return res.status(401).json({ error: "Invalid credentials." });
     }
 
-    const token = jwt.sign({ id: user.user_id, role: user.role, college_id: user.college_id, dept_id: user.dept_id }, JWT_SECRET);
+    const token = jwt.sign(
+      {
+        id: user.user_id,
+        role: user.role,
+        college_id: user.college_id || null,
+        dept_id: user.dept_id || null,
+      },
+      JWT_SECRET
+    );
+
     res.json({ token, user });
   } catch (err) {
-    res.status(500).json({ error: "Login failed." });
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Login failed: " + err.message });
   }
 });
-
 // 3. AI Chat
 app.post("/api/ai/chat", async (req, res) => {
   try {
@@ -915,6 +922,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
