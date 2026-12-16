@@ -412,6 +412,12 @@ function App() {
         })
       });
       if (data.success) {
+        // ጥያቄዎቹ በአንድ ረድፍ ከሆኑ በቁጥር መክፈል
+        let qs = data.exam.questions;
+        if (Array.isArray(qs) && qs.length === 1 && typeof qs[0] === "string" && /\d+\.\s/.test(qs[0])) {
+          qs = qs[0].split(/(?=\d+\.\s)/).map(s => s.trim()).filter(Boolean);
+          data.exam.questions = qs;
+        }
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
         setCurrentQuestionIndex(0);
@@ -1177,7 +1183,7 @@ function App() {
                     {(() => {
                       const q = activeExam.questions[currentQuestionIndex] || "";
 
-                      // True / False ጥያቄ
+                      // 1. True / False ጥያቄ
                       if (/\bTrue\b/i.test(q) && /\bFalse\b/i.test(q)) {
                         return ["True", "False"].map((opt) => (
                           <label
@@ -1207,7 +1213,7 @@ function App() {
                         ));
                       }
 
-                      // Multiple Choice (A, B, C, D) ጥያቄ - ሁሉንም አማራጮች በአግባቡ መለየት
+                      // 2. Multiple Choice (A) B) C) D)) ጥያቄ
                       const optionMatches = [...q.matchAll(/([A-D])\)\s*([\s\S]*?)(?=\s*[A-D]\)|$)/gi)];
                       if (optionMatches.length > 0) {
                         return optionMatches.map((match) => {
@@ -1242,7 +1248,7 @@ function App() {
                         });
                       }
 
-                      // ክፍት ጥያቄ (Fill in the blank)
+                      // 3. ክፍት ጥያቄ (Fill in the blank)
                       return (
                         <textarea
                           placeholder="መልስህን እዚህ ጻፍ..."
@@ -1543,6 +1549,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 

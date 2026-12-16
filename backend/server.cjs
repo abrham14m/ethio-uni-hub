@@ -305,11 +305,10 @@ app.post("/api/student/start-exam", async (req, res) => {
         if (Array.isArray(raw)) {
           parsedQuestions = raw;
         } else if (typeof raw === "string") {
-          // JSON Array ከሆነ በJSON.parse ሞክር
           if (raw.trim().startsWith("[")) {
             parsedQuestions = JSON.parse(raw);
           } else {
-            // በቁጥር (1. 2. ወይም 1) 2)) የተለዩ ከሆኑ በRegex ለያይ
+            // በቁጥር 1. 2. 3. ወይም 1) 2) መክፈል
             parsedQuestions = raw
               .split(/\n(?=\d+[\.\)\-])/)
               .map(q => q.trim())
@@ -317,7 +316,7 @@ app.post("/api/student/start-exam", async (req, res) => {
           }
         }
       } catch (e) {
-        parsedQuestions = String(examData.questions).split(/\n(?=\d+\.)/).map(q => q.trim()).filter(Boolean);
+        parsedQuestions = String(examData.questions).split(/\n(?=\d+[\.\)\-])/).map(q => q.trim()).filter(Boolean);
       }
       examData.questions = parsedQuestions;
       return res.json({ success: true, exam: examData });
@@ -762,6 +761,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
