@@ -465,24 +465,24 @@ function App() {
             <h2 className="section-title">Campus Life & Events</h2>
             <div className="gallery-grid">
               <div className="gallery-item">
-                <img src="/download.jpg" alt="Main Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
-                <div className="gallery-caption">Main Campus Gate</div>
-                <p className="campus-desc">የእንጅባራ ዩኒቨርሲቲ ዋና መግቢያ በር — ማራኪ አረንጓዴ ግቢ፣ ዘመናዊ ህንፃዎች እና ሰላማዊ የመማሪያ አካባቢ።</p>
+                <img src="/download.jpg" alt="Main Campus Square" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"} />
+                <div className="gallery-caption">1. ዋናው አደባባይ (Main Campus Square)</div>
+                <p className="campus-desc">የእንጅባራ ዩኒቨርሲቲ ማዕከላዊ አደባባይ — ለተማሪዎች መሰብሰቢያ፣ ለባህላዊ ዝግጅቶችና ለተለያዩ የግቢ እንቅስቃሴዎች የሚያገለግል ሰፊ እና ማራኪ ቦታ።</p>
               </div>
               <div className="gallery-item">
-                <img src="/maxresdefault.jpg" alt="Campus Life" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
-                <div className="gallery-caption">Campus Life</div>
-                <p className="campus-desc">ተማሪዎች በግቢው ውስጥ የሚያደርጉት የትምህርትና የማህበራዊ ህይወት፣ የተለያዩ ክለቦችና የባህል ዝግጅቶች።</p>
+                <img src="/maxresdefault.jpg" alt="Classroom Building and Lab" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop"} />
+                <div className="gallery-caption">2. መማሪያ ህንጻ እና ላብ (Classroom & Laboratory)</div>
+                <p className="campus-desc">ዘመናዊ መማሪያ ክፍሎችንና ሳይንሳዊ ላቦራቶሪዎችን የያዘ ህንጻ — ተማሪዎች በተግባራዊ ሙከራና በንድፈ ሀሳብ እውቀታቸውን የሚያጎለብቱበት።</p>
               </div>
               <div className="gallery-item">
-                <img src="/photo_2.jpg" alt="Students" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
-                <div className="gallery-caption">Students</div>
-                <p className="campus-desc">ንቁ ተማሪዎች በቤተ-መጻህፍት፣ በላቦራቶሪ እና በዘመናዊ የኮምፒውተር አዳራሾች ውስጥ በትጋት ሲማሩ።</p>
+                <img src="/photo_2.jpg" alt="Main Campus Gate" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop"} />
+                <div className="gallery-caption">3. ዋና መግቢያ (Main Campus Gate)</div>
+                <p className="campus-desc">የእንጅባራ ዩኒቨርሲቲ ዋና መግቢያ በር — ጎብኚዎችንና ተማሪዎችን በሰላም የሚቀበል፣ የተቋሙን መለያ የሚያሳይ ውብ መግቢያ።</p>
               </div>
               <div className="gallery-item">
                 <img src="/INU_Conference_01.png" alt="International Conference" onError={(e) => e.target.src = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"} />
-                <div className="gallery-caption">International Conference</div>
-                <p className="campus-desc">የዓለም አቀፍ ጉባኤ፡ AI፣ የሳይበር ደህንነት እና ዲጂታል ኢኮኖሚ — በነሐሴ 16, 2026 በኢንጅባራ ዩኒቨርሲቲ።</p>
+                <div className="gallery-caption">4. ዓለም አቀፍ ጉባኤ (International Conference)</div>
+                <p className="campus-desc">የዓለም አቀፍ ጉባኤ፡ AI፣ የሳይበር ደህንነት እና ዲጂታል ኢኮኖሚ — በግንቦት 16, 2026 በኢንጅባራ ዩኒቨርሲቲ ዋና ካምፓስ።</p>
               </div>
             </div>
           </section>
@@ -644,7 +644,7 @@ function App() {
               {!showActions && <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '20px' }}>(ተግባራትን ለማየት እዚህ ይጫኑ)</p>}
               
               {showActions && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'center' }}>
+                <div className="dashboard-actions-grid">
                   {user.role === "admin" && (
                     <>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerDean")}>Register Dean</button>
@@ -1282,6 +1282,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
