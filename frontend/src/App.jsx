@@ -406,18 +406,12 @@ function App() {
       const data = await apiFetch("/api/student/start-exam", {
         method: "POST",
         body: JSON.stringify({
-          student_id: user.institution_id || user.user_id,
+          student_id: user.institution_id,
           course_code: verifyCourse.trim(),
           verification_code: verifyCode.trim()
         })
       });
       if (data.success) {
-        // ጥያቄዎቹ በአንድ ረድፍ ከሆኑ በቁጥር መክፈል
-        let qs = data.exam.questions;
-        if (Array.isArray(qs) && qs.length === 1 && typeof qs[0] === "string" && /\d+\.\s/.test(qs[0])) {
-          qs = qs[0].split(/(?=\d+\.\s)/).map(s => s.trim()).filter(Boolean);
-          data.exam.questions = qs;
-        }
         setActiveExam(data.exam);
         setTimeLeft(data.exam.duration * 60);
         setCurrentQuestionIndex(0);
@@ -434,7 +428,7 @@ function App() {
       await apiFetch("/api/student/submit-exam", {
         method: "POST",
         body: JSON.stringify({
-          student_id: user.institution_id || user.user_id,
+          student_id: user.institution_id,
           exam_id: activeExam.exam_id,
           answers: studentAnswers
         }),
@@ -445,8 +439,6 @@ function App() {
       setActiveForm("");
     } catch (err) {
       alert("ስህተት: " + err.message);
-      setActiveForm("");
-      setActiveExam(null);
     }
   };
 
@@ -1559,6 +1551,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

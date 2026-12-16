@@ -364,8 +364,8 @@ app.post("/api/student/start-exam", async (req, res) => {
     const cleanCode = String(verification_code).trim();
 
     const [users] = await pool.query(
-      "SELECT batch, semester FROM users WHERE institution_id = ? OR user_id = ?",
-      [cleanStudentId, cleanStudentId]
+      "SELECT batch, semester FROM users WHERE institution_id = ? LIMIT 1",
+      [cleanStudentId]
     );
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
@@ -388,7 +388,7 @@ app.post("/api/student/start-exam", async (req, res) => {
 
     const examData = rows[0];
 
-    // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
+    // ድጋሚ መፈተን መከልከል
     const [alreadyTaken] = await pool.query(
       "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
       [cleanStudentId, examData.exam_id]
@@ -397,7 +397,7 @@ app.post("/api/student/start-exam", async (req, res) => {
       return res.status(409).json({ success: false, error: "You have already taken this exam. Retaking is not allowed." });
     }
 
-    // ጥያቄዎችን በትክክል ማውጣትና ማስተካከል
+    // ጥያቄዎችን በትክክል ማውጣት
     let rawQuestions = [];
     try {
       rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions;
@@ -915,6 +915,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
