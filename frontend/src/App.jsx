@@ -1128,54 +1128,135 @@ function App() {
             )}
 
             {activeForm === "takeExam" && activeExam && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                  <h3 style={{ color: '#facc15' }}>ፈተና: {activeExam.course_code}</h3>
-                  <h3 style={{ color: '#dc2626' }}>⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</h3>
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '900px', margin: '30px auto', padding: '30px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
+                  <h3 style={{ color: '#facc15', margin: 0 }}>ፈተና: {activeExam.course_code}</h3>
+                  <h3 style={{ color: '#dc2626', margin: 0 }}>⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</h3>
                 </div>
-                
-                <div style={{ marginTop: '20px', padding: '20px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
-                  <p style={{ color: '#38bdf8', fontWeight: 'bold', marginBottom: '15px' }}>
+
+                {/* የጥያቄ ቁጥር ማሳያ አሞሌ (Question Navigator) */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
+                  {activeExam.questions.map((_, idx) => {
+                    const answered = studentAnswers[idx] !== undefined && studentAnswers[idx] !== "";
+                    const isCurrent = idx === currentQuestionIndex;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCurrentQuestionIndex(idx)}
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: '8px',
+                          border: isCurrent ? '2px solid #facc15' : '1px solid #38bdf8',
+                          background: isCurrent ? '#0284c7' : answered ? '#16a34a' : 'rgba(11, 31, 58, 0.8)',
+                          color: '#fff',
+                          fontWeight: 'bold',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* የአሁኑ ጥያቄ ማሳያ */}
+                <div style={{ marginTop: '15px', padding: '25px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+                  <p style={{ color: '#38bdf8', fontWeight: 'bold', marginBottom: '15px', fontSize: '16px' }}>
                     ጥያቄ {currentQuestionIndex + 1} ከ {activeExam.questions.length}
                   </p>
-                  <p style={{ color: '#fff', fontSize: '18px', marginBottom: '20px' }}>
+                  <p style={{ color: '#fff', fontSize: '18px', marginBottom: '20px', lineHeight: '1.6' }}>
                     {activeExam.questions[currentQuestionIndex]}
                   </p>
-                  <textarea 
-                    placeholder="መልስህን እዚህ ጻፍ..." 
-                    value={studentAnswers[currentQuestionIndex] || ""}
-                    onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
-                    style={{ width: '100%', padding: '15px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px', minHeight: '100px' }}
-                  />
+
+                  {/* የመልስ ምርጫ (Radio/Option Buttons) */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {["A", "B", "C", "D", "True", "False", "T/F"].some(opt => activeExam.questions[currentQuestionIndex].includes(opt)) ? (
+                      // አማራጮች ያሉት ጥያቄ (Multiple Choice / True-False)
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {activeExam.questions[currentQuestionIndex].includes("True") && activeExam.questions[currentQuestionIndex].includes("False") ? (
+                          ["True", "False"].map((opt) => (
+                            <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '10px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                              <input
+                                type="radio"
+                                name={`question-${currentQuestionIndex}`}
+                                value={opt}
+                                checked={studentAnswers[currentQuestionIndex] === opt}
+                                onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                              />
+                              <span>{opt}</span>
+                            </label>
+                          ))
+                        ) : (
+                          ["A", "B", "C", "D"].map((opt) => {
+                            // A)፣ B) ወይም A. በመፈለግ የአማራጩን ጽሑፍ ማውጣት
+                            const qText = activeExam.questions[currentQuestionIndex];
+                            const regex = new RegExp(opt + "[\\)\\.]\\s*([^A-D\\)\\.]+)");
+                            const match = qText.match(regex);
+                            if (!match) return null;
+                            const optionText = match[1].trim();
+                            return (
+                              <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#e0f2fe', fontSize: '16px', cursor: 'pointer', padding: '10px', borderRadius: '8px', background: studentAnswers[currentQuestionIndex] === opt ? 'rgba(2, 132, 199, 0.4)' : 'rgba(11, 31, 58, 0.6)', border: studentAnswers[currentQuestionIndex] === opt ? '1px solid #facc15' : '1px solid #1e3a5f' }}>
+                                <input
+                                  type="radio"
+                                  name={`question-${currentQuestionIndex}`}
+                                  value={opt}
+                                  checked={studentAnswers[currentQuestionIndex] === opt}
+                                  onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                                />
+                                <span><strong>{opt})</strong> {optionText}</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                    ) : (
+                      // ክፍት ጥያቄ (Fill in the blank) - ጽሑፍ ማስገቢያ
+                      <textarea
+                        placeholder="መልስህን እዚህ ጻፍ..."
+                        value={studentAnswers[currentQuestionIndex] || ""}
+                        onChange={(e) => setStudentAnswers({ ...studentAnswers, [currentQuestionIndex]: e.target.value })}
+                        style={{ width: '100%', padding: '15px', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', border: '1px solid #1e3a5f', borderRadius: '8px', minHeight: '100px', fontSize: '15px' }}
+                      />
+                    )}
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
-                  <button 
-                    type="button" 
-                    className="btn-admin" 
-                    onClick={() => setCurrentQuestionIndex(prev => prev - 1)} 
+                {/* የNext / Back / Submit ቁልፎች */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '25px', gap: '10px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-admin"
+                    onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
                     disabled={currentQuestionIndex === 0}
+                    style={{ opacity: currentQuestionIndex === 0 ? 0.5 : 1, padding: '12px 25px' }}
                   >
-                    Back
+                    ⬅ Back
                   </button>
 
-                  {currentQuestionIndex < activeExam.questions.length - 1 ? (
-                    <button 
-                      type="button" 
-                      className="btn-admin" 
-                      onClick={() => setCurrentQuestionIndex(prev => prev + 1)}
-                    >
-                      Next
-                    </button>
-                  ) : (
-                    <button 
-                      type="button" 
-                      className="btn-admin" 
-                      onClick={handleSubmitExam}
-                    >
-                      ጨርስ እና አስገባ
-                    </button>
-                  )}
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    {currentQuestionIndex < activeExam.questions.length - 1 ? (
+                      <button
+                        type="button"
+                        className="btn-admin"
+                        onClick={() => setCurrentQuestionIndex(prev => Math.min(activeExam.questions.length - 1, prev + 1))}
+                        style={{ padding: '12px 25px' }}
+                      >
+                        Next ➡
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-admin"
+                        onClick={handleSubmitExam}
+                        style={{ background: '#16a34a', padding: '12px 25px' }}
+                      >
+                        ጨርስ እና አስገባ ✅
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1431,6 +1512,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
