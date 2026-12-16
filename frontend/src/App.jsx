@@ -489,15 +489,30 @@ function App() {
           <section className="info-section">
             <div className="info-card">
               <h3>🎓 About INU Hub</h3>
-              <p>INU Hub is the official digital campus portal of Injibara University, integrating academic management, online examinations, AI assistance, and Telegram services for students and staff.</p>
+              <p>INU Hub is the official digital campus portal of Injibara University, integrating academic management, online examinations, AI assistance, and Telegram services for students and staff. It is designed to modernize academic workflows and provide 24/7 support in Amharic and English.</p>
             </div>
             <div className="info-card">
               <h3>🤖 Telegram Bot (@INU_STU_BOT)</h3>
-              <p>Check your grades (Mid, Assignment, Final) and ask AI questions anytime via Telegram. Just send your Student ID (e.g., s1234) or course code + ID (e.g., DS001 s1234) to our bot.</p>
+              <p>Check your grades (Mid, Assignment, Final) and ask AI questions anytime via Telegram. Just send your Student ID (e.g., s1234) or course code + ID (e.g., DS001 s1234) to our bot. It works even on low-bandwidth connections.</p>
             </div>
             <div className="info-card">
               <h3>🌍 First International Conference</h3>
-              <p>AI, Cybersecurity, and Digital Economy. Join us on May 16, 2026 at Injibara University main campus.</p>
+              <p>AI, Cybersecurity, and Digital Economy. Join us on May 16, 2026 at Injibara University main campus. This conference brings together researchers, industry experts, and students to explore emerging technologies.</p>
+            </div>
+          </section>
+
+          <section className="info-section" style={{ marginTop: '25px' }}>
+            <div className="info-card">
+              <h3>🏛️ About Injibara University</h3>
+              <p>Established in 2015 in Awi Zone, Amhara Region, INU is committed to quality education, problem-solving research, and community service. The university features a green campus, modern laboratories, and diverse colleges serving thousands of students.</p>
+            </div>
+            <div className="info-card">
+              <h3>💻 About This Website</h3>
+              <p>INU Hub is a full-stack web application built with React, Node.js, Express, and MySQL. It provides role-based dashboards for Admins, Deans, Heads, Teachers, and Students, including proctored online exams and grade management.</p>
+            </div>
+            <div className="info-card">
+              <h3>📱 Telegram Integration</h3>
+              <p>Our Telegram bot (@INU_STU_BOT) allows students to retrieve their grades and chat with our AI assistant without opening a browser. It supports both Amharic and English queries and connects directly to the university database.</p>
             </div>
           </section>
         </div>
@@ -559,6 +574,27 @@ function App() {
               <p>
                 Our Telegram bot (<strong>@INU_STU_BOT</strong>) lets students query their grades and ask AI questions without opening a browser. 
                 It supports both all-course grade lookup and specific course lookup, making academic info accessible even on low-bandwidth connections.
+              </p>
+            </div>
+            <div className="about-card">
+              <div className="about-icon">🏛️</div>
+              <h2>Academic Structure & Colleges</h2>
+              <p>
+                Injibara University is organized into multiple colleges and departments, including Computing and Informatics, Natural and Computational Sciences, Business and Economics, Social Sciences, and Agricultural Sciences. Each department is led by a Head who reports to the College Dean, ensuring clear academic governance.
+              </p>
+            </div>
+            <div className="about-card">
+              <div className="about-icon">💻</div>
+              <h2>Technology Stack of INU Hub</h2>
+              <p>
+                INU Hub is built using modern web technologies: React (Vite) for the frontend, Node.js and Express for the backend REST API, and a MySQL relational database hosted in the cloud. It uses JWT-based authentication, role-based access control (RBAC), and integrates Google Gemini for AI chat and Telegram Bot API for messaging.
+              </p>
+            </div>
+            <div className="about-card">
+              <div className="about-icon">🎯</div>
+              <h2>Core Features</h2>
+              <p>
+                Key features include hierarchical user registration (Admin → Dean → Head → Teacher → Student), batch and semester-based student management, grade entry and viewing, online examinations with verification codes and tab-switch proctoring, institutional news posting, and a bilingual AI assistant.
               </p>
             </div>
           </div>
@@ -1246,6 +1282,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
