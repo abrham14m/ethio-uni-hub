@@ -962,3 +962,15 @@ app.post("/api/telegram/student-grades", async (req, res) => {
 
 
 
+
+// ================= SELF-PING KEEP ALIVE =================
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || "https://ethio-uni-backend.onrender.com";
+
+setInterval(async () => {
+  try {
+    const res = await fetch(`${RENDER_EXTERNAL_URL}/api/health`);
+    console.log(`🔁 Self-ping status: ${res.status} at ${new Date().toISOString()}`);
+  } catch (err) {
+    console.error("Self-ping failed:", err.message);
+  }
+}, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
