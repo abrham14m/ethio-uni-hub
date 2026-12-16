@@ -191,16 +191,22 @@ app.delete("/api/users/:id", async (req, res) => {
 
 
 // የመምህሩ የተመደቡ ኮርሶች (ለ Dropdown)
+// የመምህሩ የተመደቡ ኮርሶች (ለ Dropdown - ያልተደጋገሙ)
 app.get("/api/teacher/my-courses", async (req, res) => {
   try {
     const { teacher_id } = req.query;
     if (!teacher_id) return res.json({ courses: [] });
 
     const [rows] = await pool.query(
-      `SELECT DISTINCT ta.course_code, c.course_name, c.credit_hours, ta.batch
+      `SELECT ta.course_code, 
+              MAX(c.course_name) AS course_name, 
+              MAX(c.credit_hours) AS credit_hours, 
+              MAX(ta.batch) AS batch, 
+              MAX(ta.semester) AS semester
        FROM teacher_assignments ta
        LEFT JOIN courses c ON ta.course_code = c.course_code
        WHERE ta.teacher_code = ?
+       GROUP BY ta.course_code
        ORDER BY ta.course_code ASC`,
       [teacher_id]
     );
@@ -209,7 +215,7 @@ app.get("/api/teacher/my-courses", async (req, res) => {
       return res.json({ courses: rows });
     }
 
-    // በ teacher_assignments ከሌለ በ dept_id ያሉትን ኮርሶች እንዲያመጣ (Fallback)
+    // Fallback: በ teacher_assignments ከሌለ በ dept_id ያሉትን ኮርሶች
     const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
     if (teacherRows.length > 0 && teacherRows[0].dept_id) {
       const [deptCourses] = await pool.query(
@@ -707,6 +713,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
