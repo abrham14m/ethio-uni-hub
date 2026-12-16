@@ -46,6 +46,7 @@ function App() {
   const [assignCourseCode, setAssignCourseCode] = useState("");
   const [assignBatch, setAssignBatch] = useState("");
   const [coursesList, setCoursesList] = useState([]);
+  const [teacherCourses, setTeacherCourses] = useState([]);
   const [gradesList, setGradesList] = useState([]);
   const [teacherStudents, setTeacherStudents] = useState([]);
   const [newsTitle, setNewsTitle] = useState("");
@@ -97,7 +98,7 @@ function App() {
       fetchCoursesList();
       fetchChatHistory(parsed.user_id);
       if (parsed.role === "dean" && parsed.college_id) fetchDepartments(parsed.college_id);
-      if (parsed.role === "teacher") fetchTeacherStudents(parsed.institution_id);
+      if (parsed.role === "teacher") { fetchTeacherStudents(parsed.institution_id); fetchTeacherCourses(parsed.institution_id); }
     }
   }, []);
 
@@ -164,6 +165,19 @@ function App() {
     } catch (err) { console.error(err); }
   };
 
+  const fetchTeacherCourses = async (teacherCode) => {
+    try {
+      const data = await apiFetch(`/api/teacher/my-courses?teacher_id=${encodeURIComponent(teacherCode || user?.institution_id || "")}`);
+      setTeacherCourses(Array.isArray(data.courses) ? data.courses : []);
+      if (data.courses && data.courses.length > 0) {
+        setExamCourse(data.courses[0].course_code);
+        setGradeCourseCode(data.courses[0].course_code);
+      }
+    } catch (err) {
+      console.error("Failed to fetch teacher courses:", err);
+      setTeacherCourses([]);
+    }
+  };
   const fetchTeacherStudents = async (teacherCode) => {
     try {
       const data = await apiFetch(`/api/teacher/students?teacher_id=${teacherCode}`);
@@ -194,7 +208,7 @@ function App() {
         fetchCoursesList();
         fetchChatHistory(data.user.user_id);
         if (data.user.role === "dean" && data.user.college_id) fetchDepartments(data.user.college_id);
-        if (data.user.role === "teacher") fetchTeacherStudents(data.user.institution_id);
+        if (data.user.role === "teacher") { fetchTeacherStudents(data.user.institution_id); fetchTeacherCourses(data.user.institution_id); }
       }
     } catch (err) { setError(err.message || "Invalid credentials"); } finally { setLoading(false); }
   };
@@ -722,8 +736,8 @@ function App() {
                     <>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("teacherStudents"); fetchTeacherStudents(user.institution_id); }}>My Students</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("viewStudentsByBatch")}>View Students by Batch</button>
-                      <button className="dash-action-btn" onClick={() => setActiveForm("addGrades")}>Add/Manage Grades</button>
-                      <button className="dash-action-btn" onClick={() => setActiveForm("createExam")}>Create Exam</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("addGrades"); fetchTeacherCourses(user.institution_id); }}>Add/Manage Grades</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("createExam"); fetchTeacherCourses(user.institution_id); }}>Create Exam</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewExamResults"); fetchTeacherExams(); }}>View Exam Results</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
@@ -1039,7 +1053,14 @@ function App() {
                   2. 1+1 ስንት ነው? A)1 B)2 C)3
                 </p>
                 <form onSubmit={handleCreateExam} className="admin-form">
-                  <input type="text" placeholder="Course Code (e.g. CS101)" value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required />
+                  <select value={examCourse} onChange={(e) => setExamCourse(e.target.value)} required style={{ padding: '12px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px', width: '100%' }}>
+                    <option value="">-- Select Assigned Course --</option>
+                    {teacherCourses.map((c, idx) => (
+                      <option key={idx} value={c.course_code}>
+                        {c.course_code} - {c.course_name || "Course"} {c.batch ? `(${c.batch})` : ""}
+                      </option>
+                    ))}
+                  </select>
                   <input type="text" placeholder="Verification Code (e.g. 1234)" value={examCode} onChange={(e) => setExamCode(e.target.value)} required />
                   <select value={examBatch} onChange={(e) => setExamBatch(e.target.value)} required>
                     <option value="">Select Batch</option>
@@ -1195,13 +1216,18 @@ function App() {
             {activeForm === "addGrades" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '950px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Add/Manage Grades</h3>
-                <input
-                  type="text"
-                  placeholder="Course Code (e.g. ITec3102)"
+                <select
                   value={gradeCourseCode}
                   onChange={(e) => setGradeCourseCode(e.target.value)}
                   style={{ marginBottom: '15px', width: '100%', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
-                />
+                >
+                  <option value="">-- Select Assigned Course --</option>
+                  {teacherCourses.map((c, idx) => (
+                    <option key={idx} value={c.course_code}>
+                      {c.course_code} - {c.course_name || "Course"} {c.batch ? `(${c.batch})` : ""}
+                    </option>
+                  ))}
+                </select>
                 <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
                   <select
                     value={selectedBatchForStudents}
@@ -1382,6 +1408,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 

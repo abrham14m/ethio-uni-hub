@@ -189,6 +189,43 @@ app.delete("/api/users/:id", async (req, res) => {
 
 // ================= EXAM SYSTEM =================
 
+
+// የመምህሩ የተመደቡ ኮርሶች (ለ Dropdown)
+app.get("/api/teacher/my-courses", async (req, res) => {
+  try {
+    const { teacher_id } = req.query;
+    if (!teacher_id) return res.json({ courses: [] });
+
+    const [rows] = await pool.query(
+      `SELECT DISTINCT ta.course_code, c.course_name, c.credit_hours, ta.batch
+       FROM teacher_assignments ta
+       LEFT JOIN courses c ON ta.course_code = c.course_code
+       WHERE ta.teacher_code = ?
+       ORDER BY ta.course_code ASC`,
+      [teacher_id]
+    );
+
+    if (rows.length > 0) {
+      return res.json({ courses: rows });
+    }
+
+    // በ teacher_assignments ከሌለ በ dept_id ያሉትን ኮርሶች እንዲያመጣ (Fallback)
+    const [teacherRows] = await pool.query("SELECT dept_id FROM users WHERE institution_id = ?", [teacher_id]);
+    if (teacherRows.length > 0 && teacherRows[0].dept_id) {
+      const [deptCourses] = await pool.query(
+        "SELECT course_code, course_name, credit_hours FROM courses WHERE dept_id = ? ORDER BY course_code ASC",
+        [teacherRows[0].dept_id]
+      );
+      return res.json({ courses: deptCourses });
+    }
+
+    res.json({ courses: [] });
+  } catch (err) {
+    console.error("my-courses error:", err);
+    res.status(500).json({ error: "Failed to fetch teacher courses: " + err.message });
+  }
+});
+
 app.get("/api/teacher/students-by-batch", async (req, res) => {
   try {
     const { batch, semester } = req.query;
@@ -670,6 +707,7 @@ app.post("/api/telegram/student-grades", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch student grades." });
   }
 });
+
 
 
 
