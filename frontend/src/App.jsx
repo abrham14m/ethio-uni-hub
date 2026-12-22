@@ -138,8 +138,11 @@ function App() {
   const fetchColleges = async () => {
     try {
       const data = await apiFetch("/api/colleges");
-      setCollegesList(data.colleges || []);
-      if (data.colleges && data.colleges.length > 0) setDeanCollege(data.colleges[0].college_name);
+      const validColleges = (data.colleges || []).filter(c => c.college_name && String(c.college_name).trim() !== "");
+      setCollegesList(validColleges);
+      if (validColleges.length > 0) {
+        setDeanCollege(validColleges[0].college_name);
+      }
     } catch (err) { console.error(err); }
   };
 
@@ -1549,6 +1552,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

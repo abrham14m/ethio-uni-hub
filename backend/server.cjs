@@ -79,18 +79,19 @@ app.post("/api/ai/chat", async (req, res) => {
       console.error("Could not fetch DB context:", dbErr);
     }
 
-    const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
-Current User: ${userName || "Guest"} (Role: ${userRole || "Visitor"}).
+    const isAmharic = /[\u1200-\u137F]/.test(message);
+    const langInstruction = isAmharic
+      ? "The user asked in Amharic. Respond ONLY in clear Amharic."
+      : "The user asked in English. Respond ONLY in clear English.";
 
-Rules:
-1. Detect the language of the user's question automatically.
-2. If the user asks in Amharic, respond in clear Amharic.
-3. If the user asks in English, respond in clear English.
-4. If the user mixes both, reply in the same mixed style.
-5. Use the following real university news context when relevant:
+    const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
+Current user: ${userName || "Guest"} (Role: ${userRole || "Visitor"}).
+${langInstruction}
+
+Latest News Context:
 ${dbContext}
 
-Be helpful, concise, and accurate about Injibara University, INU Hub, online exams, grades, and Telegram bot (@INU_STU_BOT).`;
+Answer accurately and naturally in the same language the user used.`;
 
     const prompt = `${systemPrompt}\n\nUser Question: ${message}`;
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -1012,6 +1013,7 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
 
 
 

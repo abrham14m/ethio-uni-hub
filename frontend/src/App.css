@@ -859,3 +859,50 @@ td {
     padding: 10px !important;
   }
 }
+
+/* ================= FORM BOX SIZE FIX (Dean / Head / Admin) ================= */
+.admin-card {
+  padding: 30px 25px !important;
+}
+
+.admin-form {
+  gap: 16px !important;
+}
+
+.admin-form input,
+.admin-form select,
+.admin-form textarea,
+.form-group-dark input {
+  width: 100% !important;
+  padding: 14px 16px !important;
+  font-size: 15px !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  margin-bottom: 4px;
+}
+
+.admin-form select {
+  appearance: auto;
+  cursor: pointer;
+}
+
+.admin-form button,
+.btn-admin {
+  width: 100%;
+  padding: 14px 20px !important;
+  font-size: 15px !important;
+  border-radius: 10px !important;
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .admin-card {
+    padding: 20px 15px !important;
+  }
+  .admin-form input,
+  .admin-form select,
+  .admin-form textarea {
+    padding: 12px 14px !important;
+    font-size: 14px !important;
+  }
+}
