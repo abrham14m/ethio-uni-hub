@@ -791,7 +791,8 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerTeacher")}>Register Teacher</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerStudent")}>Register Student</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerCourse")}>Register Course</button>
-                      <button className="dash-action-btn" onClick={() => setActiveForm("assignCourse")}>Assign Course</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("assignCourse"); fetchHeadTeachers(); fetchHeadCourses(); }}>Assign Course</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("headViewStudentsByBatch")}>View Students by Batch</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewGrades"); fetchGrades(); }}>View Grades</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("manageTeachers"); fetchUsers(); }}>Manage Teachers</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("postNews")}>Post News</button>
@@ -1684,6 +1685,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 
