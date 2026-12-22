@@ -45,6 +45,9 @@ function App() {
   const [assignTeacherId, setAssignTeacherId] = useState("");
   const [assignCourseCode, setAssignCourseCode] = useState("");
   const [assignBatch, setAssignBatch] = useState("");
+  const [assignSemester, setAssignSemester] = useState("");
+  const [headTeachers, setHeadTeachers] = useState([]);
+  const [headCourses, setHeadCourses] = useState([]);
   const [coursesList, setCoursesList] = useState([]);
   const [teacherCourses, setTeacherCourses] = useState([]);
   const [gradesList, setGradesList] = useState([]);
@@ -170,7 +173,7 @@ function App() {
 
   const fetchHeadTeachers = async () => {
     try {
-      const data = await apiFetch(`/api/users?role=teacher&dept_id=${user.dept_id}`);
+      const deptId = user?.dept_id || JSON.parse(localStorage.getItem("ethio_uni_user") || "{}")?.dept_id; const data = await apiFetch(`/api/users?role=teacher&dept_id=${deptId}`);
       setHeadTeachers(data.users || []);
     } catch (err) { console.error(err); }
   };
@@ -179,7 +182,7 @@ function App() {
     try {
       const data = await apiFetch(`/api/courses-list`);
       const all = data.courses || [];
-      setHeadCourses(all.filter(c => Number(c.dept_id) === Number(user.dept_id)));
+      const deptId = user?.dept_id || JSON.parse(localStorage.getItem("ethio_uni_user") || "{}")?.dept_id; setHeadCourses(all.filter(c => Number(c.dept_id) === Number(deptId)));
     } catch (err) { console.error(err); }
   };
   const fetchTeacherCourses = async (teacherCode) => {
@@ -791,7 +794,7 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerTeacher")}>Register Teacher</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerStudent")}>Register Student</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("registerCourse")}>Register Course</button>
-                      <button className="dash-action-btn" onClick={() => { setActiveForm("assignCourse"); fetchHeadTeachers(); fetchHeadCourses(); }}>Assign Course</button>
+                      <button className="dash-action-btn" onClick={() => { setActiveForm("assignCourse"); setTimeout(() => { fetchHeadTeachers(); fetchHeadCourses(); }, 100); }}>Assign Course</button>
                       <button className="dash-action-btn" onClick={() => setActiveForm("headViewStudentsByBatch")}>View Students by Batch</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewGrades"); fetchGrades(); }}>View Grades</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("manageTeachers"); fetchUsers(); }}>Manage Teachers</button>
@@ -1685,6 +1688,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 
