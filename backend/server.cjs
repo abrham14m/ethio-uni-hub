@@ -201,10 +201,20 @@ app.post("/api/register-course", async (req, res) => {
 
 app.post("/api/assign-course", async (req, res) => {
   try {
-    const { teacher_id, course_code, dept_id, batch } = req.body;
-    await pool.query("INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch) VALUES (?, ?, ?, ?)", [teacher_id, course_code, dept_id, batch]);
-    res.json({ message: "Course assigned!" });
-  } catch (err) { res.status(500).json({ error: "Failed to assign course." }); }
+    const { teacher_id, course_code, dept_id, batch, semester } = req.body;
+    if (!teacher_id || !course_code || !batch || !semester) {
+      return res.status(400).json({ error: "Teacher ID, Course Code, Batch, and Semester are required." });
+    }
+
+    await pool.query(
+      "INSERT INTO teacher_assignments (teacher_code, course_code, dept_id, batch, semester) VALUES (?, ?, ?, ?, ?)",
+      [String(teacher_id).trim(), String(course_code).trim(), Number(dept_id) || null, String(batch).trim(), String(semester).trim()]
+    );
+    res.json({ message: "Course assigned successfully!" });
+  } catch (err) {
+    console.error("Assign course error:", err);
+    res.status(500).json({ error: "Failed to assign course: " + err.message });
+  }
 });
 
 // 12-15: Get Data
@@ -246,7 +256,20 @@ app.get("/api/courses-list", async (req, res) => {
 
 app.get("/api/users", async (req, res) => {
   try {
-    const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
+    const { role, dept_id } = req.query;
+    let query = "SELECT user_id, institution_id, full_name, role, dept_id, batch, semester FROM users WHERE 1=1";
+    let params = [];
+
+    if (role) {
+      query += " AND role = ?";
+      params.push(role);
+    }
+    if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(Number(dept_id));
+    }
+
+    const [rows] = await pool.query(query, params);
     res.json({ users: rows || [] });
   } catch (err) {
     console.error("Fetch users error:", err);
@@ -308,6 +331,28 @@ app.get("/api/teacher/my-courses", async (req, res) => {
   } catch (err) {
     console.error("my-courses error:", err);
     res.status(500).json({ error: "Failed to fetch teacher courses: " + err.message });
+  }
+});
+
+
+app.get("/api/head/students-by-batch", async (req, res) => {
+  try {
+    const { batch, semester, dept_id } = req.query;
+    if (!batch || !dept_id) return res.json({ students: [] });
+
+    let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ? AND dept_id = ?";
+    let params = [String(batch).trim(), Number(dept_id)];
+
+    if (semester && String(semester).trim() !== "") {
+      query += " AND semester = ?";
+      params.push(String(semester).trim());
+    }
+
+    const [rows] = await pool.query(query, params);
+    res.json({ students: rows || [] });
+  } catch (err) {
+    console.error("Head students error:", err);
+    res.status(500).json({ error: "Failed to fetch head students: " + err.message });
   }
 });
 
@@ -986,6 +1031,7 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
 
 
 

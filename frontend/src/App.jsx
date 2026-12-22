@@ -168,6 +168,20 @@ function App() {
     } catch (err) { console.error(err); }
   };
 
+  const fetchHeadTeachers = async () => {
+    try {
+      const data = await apiFetch(`/api/users?role=teacher&dept_id=${user.dept_id}`);
+      setHeadTeachers(data.users || []);
+    } catch (err) { console.error(err); }
+  };
+
+  const fetchHeadCourses = async () => {
+    try {
+      const data = await apiFetch(`/api/courses-list`);
+      const all = data.courses || [];
+      setHeadCourses(all.filter(c => Number(c.dept_id) === Number(user.dept_id)));
+    } catch (err) { console.error(err); }
+  };
   const fetchTeacherCourses = async (teacherCode) => {
     try {
       const data = await apiFetch(`/api/teacher/my-courses?teacher_id=${encodeURIComponent(teacherCode || user?.institution_id || "")}`);
@@ -325,10 +339,28 @@ function App() {
   const handleAssignCourse = async (e) => {
     e.preventDefault();
     try {
-      await apiFetch("/api/assign-course", { method: "POST", body: JSON.stringify({ teacher_id: assignTeacherId, course_code: assignCourseCode, dept_id: user.dept_id, batch: assignBatch }) });
+      if (!assignTeacherId || !assignCourseCode || !assignBatch || !assignSemester) {
+        return alert("እባክዎ መምህር፣ ኮርስ፣ Batch እና Semester በትክክል ይምረጡ!");
+      }
+      await apiFetch("/api/assign-course", {
+        method: "POST",
+        body: JSON.stringify({
+          teacher_id: assignTeacherId,
+          course_code: assignCourseCode,
+          dept_id: user.dept_id,
+          batch: assignBatch,
+          semester: assignSemester
+        })
+      });
       alert("ኮርስ ለመምህር በተሳካ ሁኔታ ተመድቧል!");
-      setAssignTeacherId(""); setAssignCourseCode(""); setAssignBatch(""); setActiveForm("");
-    } catch (err) { alert("ኮርስ መመደብ አልተቻለም፡ " + err.message); }
+      setAssignTeacherId("");
+      setAssignCourseCode("");
+      setAssignBatch("");
+      setAssignSemester("");
+      setActiveForm("");
+    } catch (err) {
+      alert("ኮርስ መመደብ አልተቻለም፡ " + err.message);
+    }
   };
 
   const fetchGrades = async () => {
@@ -449,7 +481,9 @@ function App() {
         setBatchStudents([]);
         return;
       }
-      const url = `/api/teacher/students-by-batch?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}`;
+      const endpoint = user?.role === "head" ? "/api/head/students-by-batch" : "/api/teacher/students-by-batch";
+      const deptParam = user?.role === "head" ? `&dept_id=${user.dept_id}` : "";
+      const url = `${endpoint}?batch=${encodeURIComponent(batch)}&semester=${encodeURIComponent(semester || "")}${deptParam}`;
       const data = await apiFetch(url);
       setBatchStudents(Array.isArray(data.students) ? data.students : []);
     } catch (err) {
@@ -922,21 +956,60 @@ function App() {
             )}
 
             {activeForm === "assignCourse" && (
-              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '550px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Assign Course to Teacher</h3>
                 <form onSubmit={handleAssignCourse} className="admin-form">
-                  <input type="text" placeholder="Teacher ID" value={assignTeacherId} onChange={(e) => setAssignTeacherId(e.target.value)} required />
-                  <input type="text" placeholder="Course Code" value={assignCourseCode} onChange={(e) => setAssignCourseCode(e.target.value)} required />
-                  <select value={assignBatch} onChange={(e) => setAssignBatch(e.target.value)} required>
-                    <option value="">Select Batch</option>
-                    <option value="Batch 1">Batch 1</option>
-                    <option value="Batch 2">Batch 2</option>
-                    <option value="Batch 3">Batch 3</option>
-                    <option value="Batch 4">Batch 4</option>
-                    <option value="Batch 5">Batch 5</option>
-                    <option value="Batch 6">Batch 6</option>
-                    <option value="Batch 7">Batch 7</option>
+                  <select
+                    value={assignTeacherId}
+                    onChange={(e) => setAssignTeacherId(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">-- Select Teacher --</option>
+                    {headTeachers.map((t) => (
+                      <option key={t.user_id} value={t.institution_id}>
+                        {t.full_name} ({t.institution_id})
+                      </option>
+                    ))}
                   </select>
+
+                  <select
+                    value={assignCourseCode}
+                    onChange={(e) => setAssignCourseCode(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">-- Select Course --</option>
+                    {headCourses.map((c) => (
+                      <option key={c.course_code} value={c.course_code}>
+                        {c.course_code} - {c.course_name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={assignBatch}
+                    onChange={(e) => setAssignBatch(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">Select Batch</option>
+                    {[...Array(7)].map((_, i) => (
+                      <option key={i + 1} value={`Batch ${i + 1}`}>Batch {i + 1}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={assignSemester}
+                    onChange={(e) => setAssignSemester(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">Select Semester</option>
+                    <option value="Semester 1">Semester 1</option>
+                    <option value="Semester 2">Semester 2</option>
+                  </select>
+
                   <button type="submit" className="btn-admin">Assign Course</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -1309,6 +1382,65 @@ function App() {
               </div>
             )}
 
+            {activeForm === "headViewStudentsByBatch" && (
+              <div className="admin-card" style={{ marginTop: '30px', maxWidth: '800px', margin: '30px auto' }}>
+                <h3 style={{ color: '#facc15' }}>My Department Students by Batch</h3>
+                <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+                  <select
+                    value={selectedBatchForStudents}
+                    onChange={(e) => setSelectedBatchForStudents(e.target.value)}
+                    style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">Select Batch</option>
+                    {[...Array(7)].map((_, i) => (
+                      <option key={i + 1} value={`Batch ${i + 1}`}>Batch {i + 1}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedSemesterForStudents}
+                    onChange={(e) => setSelectedSemesterForStudents(e.target.value)}
+                    style={{ flex: 1, minWidth: '150px', padding: '10px', background: '#0b1f3a', color: '#fff', border: '1px solid #38bdf8', borderRadius: '8px' }}
+                  >
+                    <option value="">Select Semester</option>
+                    <option value="Semester 1">Semester 1</option>
+                    <option value="Semester 2">Semester 2</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => fetchStudentsByBatch(selectedBatchForStudents, selectedSemesterForStudents)}
+                    className="btn-admin"
+                    style={{ padding: '10px 24px' }}
+                  >
+                    Filter
+                  </button>
+                </div>
+
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', minWidth: '500px' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid #38bdf8' }}>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Student ID</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Name</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Batch</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Semester</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {batchStudents.map((s) => (
+                        <tr key={s.user_id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                          <td style={{ padding: '10px' }}>{s.institution_id}</td>
+                          <td style={{ padding: '10px' }}>{s.full_name}</td>
+                          <td style={{ padding: '10px' }}>{s.batch}</td>
+                          <td style={{ padding: '10px' }}>{s.semester}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" className="btn-admin" style={{ background: '#dc2626', marginTop: '20px' }} onClick={() => setActiveForm("")}>Close</button>
+              </div>
+            )}
+
             {activeForm === "viewStudentsByBatch" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>View Students by Batch</h3>
@@ -1552,6 +1684,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 
