@@ -136,18 +136,15 @@ app.post("/api/student/save-chat", async (req, res) => {
 
 app.get("/api/student/chat-history", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
+    const [rows] = await pool.query(
+      "SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC",
+      [req.query.student_id]
     );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
-    const [rows] = await pool.query("SELECT role, message FROM chat_history WHERE student_id = ? ORDER BY created_at ASC", [req.query.student_id]);
-    res.json({ history: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch chat." }); }
+    res.json({ history: rows || [] });
+  } catch (err) {
+    console.error("Fetch chat error:", err);
+    res.status(500).json({ error: "Failed to fetch chat: " + err.message });
+  }
 });
 
 app.delete("/api/student/chat-history", async (req, res) => {
@@ -168,18 +165,12 @@ app.post("/api/post-news", async (req, res) => {
 
 app.get("/api/news", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
     const [rows] = await pool.query("SELECT * FROM news ORDER BY created_at DESC");
-    res.json({ news: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch news." }); }
+    res.json({ news: rows || [] });
+  } catch (err) {
+    console.error("Fetch news error:", err);
+    res.status(500).json({ error: "Failed to fetch news: " + err.message });
+  }
 });
 
 // 8-11: Registration Endpoints
@@ -219,66 +210,48 @@ app.post("/api/assign-course", async (req, res) => {
 // 12-15: Get Data
 app.get("/api/colleges", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
+    const [rows] = await pool.query(
+      "SELECT college_id, college_name, dean_id FROM colleges ORDER BY college_id ASC"
     );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
-    const [rows] = await pool.query("SELECT * FROM colleges");
-    res.json({ colleges: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch colleges." }); }
+    res.json({ colleges: rows || [] });
+  } catch (err) {
+    console.error("Fetch colleges error:", err);
+    res.status(500).json({ error: "Failed to fetch colleges: " + err.message });
+  }
 });
 
 app.get("/api/dean/departments", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
+    const { college_id } = req.query;
+    const [rows] = await pool.query(
+      "SELECT dept_id, dept_name, college_id, head_id FROM departments WHERE college_id = ? ORDER BY dept_name ASC",
+      [college_id]
     );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
-    const [rows] = await pool.query("SELECT * FROM departments WHERE college_id = ?", [req.query.college_id]);
-    res.json({ departments: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch departments." }); }
+    res.json({ departments: rows || [] });
+  } catch (err) {
+    console.error("Fetch departments error:", err);
+    res.status(500).json({ error: "Failed to fetch departments: " + err.message });
+  }
 });
 
 app.get("/api/courses-list", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
-    const [rows] = await pool.query("SELECT * FROM courses");
-    res.json({ courses: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch courses." }); }
+    const [rows] = await pool.query("SELECT * FROM courses ORDER BY course_code ASC");
+    res.json({ courses: rows || [] });
+  } catch (err) {
+    console.error("Fetch courses error:", err);
+    res.status(500).json({ error: "Failed to fetch courses: " + err.message });
+  }
 });
 
 app.get("/api/users", async (req, res) => {
   try {
-        // ተማሪው አስቀድሞ ይህን ፈተና መፈተኑን ማረጋገጥ
-    const [alreadyTaken] = await pool.query(
-      "SELECT er.result_id FROM exam_results er JOIN exams e ON er.exam_id = e.exam_id WHERE er.student_id = ? AND LOWER(TRIM(e.course_code)) = LOWER(?) LIMIT 1",
-      [student_id.trim(), course_code.trim()]
-    );
-    if (alreadyTaken.length > 0) {
-      return res.status(409).json({ success: false, error: "You have already taken this exam." });
-    }
-
     const [rows] = await pool.query("SELECT user_id, institution_id, full_name, role, batch, semester FROM users");
-    res.json({ users: rows });
-  } catch (err) { res.status(500).json({ error: "Failed to fetch users." }); }
+    res.json({ users: rows || [] });
+  } catch (err) {
+    console.error("Fetch users error:", err);
+    res.status(500).json({ error: "Failed to fetch users: " + err.message });
+  }
 });
 
 app.delete("/api/users/:id", async (req, res) => {
@@ -1013,6 +986,8 @@ setInterval(async () => {
     console.error("Self-ping failed:", err.message);
   }
 }, 10 * 60 * 1000); // በየ 10 ደቂቃ (Render 15 ደቂቃ ከመተኛቱ በፊት)
+
+
 
 
 
