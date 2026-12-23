@@ -10,6 +10,7 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [showActions, setShowActions] = useState(false);
   const [activeForm, setActiveForm] = useState("");
 
@@ -1355,7 +1356,31 @@ function App() {
                 <h3 style={{ color: '#facc15' }}>Edit Your Profile</h3>
                 <form onSubmit={handleUpdateProfile} className="admin-form">
                   <input type="text" placeholder="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} required />
-                  <input type="password" placeholder="New Password (leave blank to keep)" value={profilePassword} onChange={(e) => setProfilePassword(e.target.value)} />
+                  <div style={{ position: 'relative', width: '100%' }}>
+                    <input
+                      type={showProfilePassword ? "text" : "password"}
+                      placeholder="New Password (leave blank to keep)"
+                      value={profilePassword}
+                      onChange={(e) => setProfilePassword(e.target.value)}
+                      style={{ width: '100%', paddingRight: '45px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowProfilePassword(!showProfilePassword)}
+                      style={{
+                        position: 'absolute',
+                        right: '12px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '18px'
+                      }}
+                    >
+                      {showProfilePassword ? "👁️" : "🙈"}
+                    </button>
+                  </div>
                   <button type="submit" className="btn-admin">Update Profile</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -1926,6 +1951,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
