@@ -1363,7 +1363,7 @@ function App() {
                     required
                   />
 
-                  <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
+                  <div className="password-input-wrapper" style={{ position: 'relative', width: '100%' }}>
                     <input
                       type={showProfilePassword ? "text" : "password"}
                       placeholder="New Password (leave blank to keep)"
@@ -1373,6 +1373,7 @@ function App() {
                     />
                     <button
                       type="button"
+                      className="password-toggle-btn"
                       onClick={() => setShowProfilePassword(!showProfilePassword)}
                       style={{
                         position: 'absolute',
@@ -1384,9 +1385,9 @@ function App() {
                         cursor: 'pointer',
                         fontSize: '18px',
                         padding: '0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
+                        margin: '0',
+                        width: 'auto',
+                        height: 'auto',
                         zIndex: 10
                       }}
                     >
@@ -1964,6 +1965,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
