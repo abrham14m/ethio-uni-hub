@@ -140,6 +140,20 @@ async function verifyActiveSession(req, res, next) {
   }
 }
 // 3. AI Chat
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ================= AI CHAT (TEXT) =================
 app.post("/api/ai/chat", async (req, res) => {
   try {
     const { message, userRole, userName } = req.body;
@@ -157,32 +171,25 @@ app.post("/api/ai/chat", async (req, res) => {
         .map((n, i) => `[News ${i + 1}] ${n.title} (${n.created_at || ""}): ${n.content}`)
         .join("\n");
       dbContext = `All INU News (${news.length} total):\n${news.length > 0 ? newsText : "No news yet."}`;
-    } catch (e) {}
+    } catch (dbErr) {
+      console.error("Could not fetch DB context:", dbErr);
+    }
+
+    const isAmharic = /[\u1200-\u137F]/.test(message);
+    const langInstruction = isAmharic
+      ? "The user asked in Amharic. Respond ONLY in clear Amharic."
+      : "The user asked in English. Respond ONLY in clear English.";
 
     const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
-User: ${userName || "Guest"} (Role: ${userRole || "Student"}).
+Current user: ${userName || "Guest"} (Role: ${userRole || "Student"}).
+${langInstruction}
+
 ${dbContext}
-Listen to the voice message and reply in the same language (Amharic or English).`;
 
+Answer accurately about Injibara University, INU Hub, exams, grades, campus life, and Telegram bot (@INU_STU_BOT).`;
+
+    const prompt = `${systemPrompt}\n\nUser Question: ${message}`;
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
-    const body = {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: systemPrompt },
-            {
-              inline_data: {
-                mime_type: cleanMime,
-                data: audioBase64
-              }
-            }
-          ]
-        }
-      ],
-      generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
-    };
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
@@ -191,238 +198,27 @@ Listen to the voice message and reply in the same language (Amharic or English).
       signal: controller.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.7 },
+      }),
     });
 
     clearTimeout(timeoutId);
     const geminiData = await geminiRes.json();
 
     if (!geminiRes.ok) {
-      console.error("Gemini voice error:", geminiData);
-      return res.status(500).json({ 
-        error: "Gemini API error: " + (geminiData?.error?.message || "Unknown error") 
-      });
+      console.error("Gemini API error:", geminiData);
+      return res.status(500).json({ error: "Gemini API returned an error." });
     }
 
     const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
     res.json({ reply });
   } catch (err) {
-    console.error("Voice chat error:", err);
-    res.status(500).json({ error: "Voice chat failed: " + err.message });
+    console.error("AI chat error:", err);
+    res.status(500).json({ error: "AI chat failed: " + err.message });
   }
 });
-
-
-
-
-
-
-
-
-
-
-
-// ================= TELEGRAM BOT INTEGRATION =================
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const API_BASE = process.env.API_BASE || "https://ethio-uni-backend.onrender.com/api";
-
-let lastUpdateId = 0;
-
-async function tgApi(method, payload) {
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload || {})
-    });
-    return res.json();
-  } catch (err) {
-    console.error("Telegram API error:", err);
-    return { ok: false };
-  }
-}
-
-async function handleUpdate(update) {
-  const msg = update.message;
-  if (!msg || !msg.chat || !msg.text) return;
-  const chatId = msg.chat.id;
-  const text = msg.text.trim();
-
-  if (text === "/start") {
-    await tgApi("sendMessage", {
-      chat_id: chatId,
-      text:
-        "እንኳን ደህና መጡ ወደ INU Hub Telegram Bot!\nWelcome to INU Hub Telegram Bot!\n\n" +
-        "1. የተማሪ መታወቂያዎን ብቻ ይላኩ (ለምሳሌ: INU1600702) — ሁሉንም ውጤቶችዎን ያገኛሉ።\n" +
-        "   Send your Student ID only (e.g., INU1600702) to get all your grades.\n" +
-        "2. የኮርስ ኮድ እና መታወቂያ ይላኩ (ለምሳሌ: ITec3056 INU1600702) — የተወሰነ ኮርስ ውጤት።\n" +
-        "   Send Course Code + Student ID for a specific course grade.\n" +
-        "3. ስለ ዜና ለማየት 'news' ወይም 'ዜና' ይላኩ።\n" +
-        "   Send 'news' or 'ዜና' to see all university news.\n" +
-        "4. ማንኛውንም ጥያቄ በአማርኛ ወይም English ይጠይቁ — AI ረዳቱ ይመልሳል።\n" +
-        "   Ask any question in Amharic or English — the AI assistant will reply.",
-    });
-    return;
-  }
-
-  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
-
-  // 0. ዜና ጥያቄ ከሆነ (news / ዜና / announcement / ማስታወቂያ)
-  const lowerText = text.toLowerCase();
-  const isNewsQuery =
-    lowerText.includes("news") ||
-    text.includes("ዜና") ||
-    lowerText.includes("announcement") ||
-    text.includes("ማስታወቂያ");
-
-  if (isNewsQuery) {
-    try {
-      const [newsRows] = await pool.query(
-        "SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC"
-      );
-      if (newsRows.length === 0) {
-        await tgApi("sendMessage", {
-          chat_id: chatId,
-          text: "ምንም ዜና አልተለቀቀም። / No news posted yet.",
-        });
-      } else {
-        let newsMsg = `📰 ሁሉም የኢንጅባራ ዩኒቨርሲቲ ዜናዎች (${newsRows.length}):\nAll INU News:\n\n`;
-        newsRows.forEach((n, i) => {
-          newsMsg += `${i + 1}. ${n.title}\n${n.content}\n(በ ${n.created_by_code || "Admin"} | ${n.created_at || ""})\n\n`;
-        });
-        const chunks = newsMsg.match(/[\s\S]{1,4000}/g) || [newsMsg];
-        for (const chunk of chunks) {
-          await tgApi("sendMessage", { chat_id: chatId, text: chunk });
-        }
-      }
-      return;
-    } catch (err) {
-      console.error("Telegram news error:", err);
-    }
-  }
-
-  // 1. Student ID only (e.g. INU1600702)
-  const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
-
-  if (isStudentIdOnly) {
-    try {
-      const res = await fetch(API_BASE + "/telegram/student-grades", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: text }),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        let reply = `ሰላም ${data.student.full_name}!\nHello ${data.student.full_name}!\n\n📚 ሁሉም ውጤቶችህ / All Grades:\n\n`;
-        if (data.grades.length > 0) {
-          data.grades.forEach((g) => {
-            reply += `📖 ${g.course_code}:\n   መሀል (Mid): ${g.mid} | ስራ (Assignment): ${g.assignment} | ፍጻሜ (Final): ${g.final}\n\n`;
-          });
-        } else {
-          reply += "ምንም ውጤት አልተመዘገበም።\nNo grades recorded yet.";
-        }
-        await tgApi("sendMessage", { chat_id: chatId, text: reply });
-        return;
-      } else {
-        await tgApi("sendMessage", {
-          chat_id: chatId,
-          text: "የተማሪ መታወቂያ አልተገኘም። እባክዎ በትክክል ያስገቡ ወይም ጥያቄ ይጠይቁ።\nStudent ID not found.",
-        });
-        return;
-      }
-    } catch (err) {
-      console.error("Bot grade lookup error:", err);
-    }
-  }
-
-  // 2. Course Code + Student ID (e.g. ITec3056 INU1600702)
-  const parts = text.split(/\s+/);
-  if (parts.length === 2) {
-    const courseCode = parts[0];
-    const studentId = parts[1];
-    try {
-      const res = await fetch(API_BASE + "/telegram/student-grades", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: studentId, course_code: courseCode }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        let reply = `ሰላም ${data.student.full_name}!\n\n📚 የ ${courseCode} ውጤት / Grade:\n\n`;
-        data.grades.forEach((g) => {
-          reply += `📖 ${g.course_code}:\n   መሀል (Mid): ${g.mid} | ስራ (Assignment): ${g.assignment} | ፍጻሜ (Final): ${g.final}\n`;
-        });
-        await tgApi("sendMessage", { chat_id: chatId, text: reply });
-        return;
-      } else {
-        await tgApi("sendMessage", {
-          chat_id: chatId,
-          text: "የተማሪ መታወቂያ ወይም የኮርስ ኮድ አልተገኘም።\nStudent ID or Course Code not found.",
-        });
-        return;
-      }
-    } catch (err) {
-      console.error("Bot course grade error:", err);
-    }
-  }
-
-  // 3. Otherwise -> AI Chat
-  try {
-    const res = await fetch(API_BASE + "/ai/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" }),
-    });
-    const data = await res.json();
-    await tgApi("sendMessage", {
-      chat_id: chatId,
-      text: data.reply || "ምንም መልስ አልተገኘም። / No response.",
-    });
-  } catch (err) {
-    console.error("Bot AI error:", err);
-    await tgApi("sendMessage", {
-      chat_id: chatId,
-      text: "ስህተት ተፈጥሯል። እባክዎ በኋላ ይሞክሩ።\nAn error occurred.",
-    });
-  }
-}
-
-async function startPolling() {
-  console.log("🤖 Telegram Bot polling started...");
-  while (true) {
-    try {
-      const data = await tgApi("getUpdates", { offset: lastUpdateId + 1, timeout: 25 });
-      if (data.ok && data.result) {
-        for (const upd of data.result) {
-          lastUpdateId = upd.update_id;
-          await handleUpdate(upd);
-        }
-      }
-    } catch (err) {
-      console.error("Polling error:", err);
-      await new Promise(r => setTimeout(r, 3000));
-    }
-  }
-}
-
-// Self-Ping Keep Alive
-const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || "https://ethio-uni-backend.onrender.com";
-setInterval(async () => {
-  try {
-    const res = await fetch(`${RENDER_EXTERNAL_URL}/api/health`);
-    console.log(`🔁 Self-ping status: ${res.status}`);
-  } catch (err) {
-    console.error("Self-ping failed:", err.message);
-  }
-}, 10 * 60 * 1000);
-
-
-
-
-// ================= VOICE CHAT (AUDIO -> GEMINI) =================
-
-
 
 // ================= VOICE CHAT (AUDIO -> GEMINI) =================
 app.post("/api/ai/voice-chat", async (req, res) => {
@@ -501,11 +297,487 @@ Listen to the voice message and reply in the same language (Amharic or English).
   }
 });
 
+// ================= TELEGRAM BOT =================
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const API_BASE = process.env.API_BASE || "https://ethio-uni-backend.onrender.com/api";
+let lastUpdateId = 0;
+
+async function tgApi(method, payload) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    return res.json();
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    return { ok: false };
+  }
+}
+
+async function handleUpdate(update) {
+  const msg = update.message;
+  if (!msg || !msg.chat || !msg.text) return;
+  const chatId = msg.chat.id;
+  const text = msg.text.trim();
+
+  if (text === "/start") {
+    await tgApi("sendMessage", {
+      chat_id: chatId,
+      text:
+        "እንኳን ደህና መጡ ወደ INU Hub Telegram Bot!\nWelcome to INU Hub Telegram Bot!\n\n" +
+        "1. የተማሪ መታወቂያዎን ብቻ ይላኩ (ለምሳሌ: INU1600702) — ሁሉንም ውጤቶችዎን ያገኛሉ።\n" +
+        "   Send your Student ID only (e.g., INU1600702) to get all your grades.\n" +
+        "2. የኮርስ ኮድ እና መታወቂያ ይላኩ (ለምሳሌ: ITec3056 INU1600702) — የተወሰነ ኮርስ ውጤት።\n" +
+        "3. ስለ ዜና ለማየት 'news' ወይም 'ዜና' ይላኩ።\n" +
+        "4. ማንኛውንም ጥያቄ በአማርኛ ወይም English ይጠይቁ — AI ረዳቱ ይመልሳል።",
+    });
+    return;
+  }
+
+  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
+
+  const lowerText = text.toLowerCase();
+  const isNewsQuery = lowerText.includes("news") || text.includes("ዜና") || lowerText.includes("announcement") || text.includes("ማስታወቂያ");
+
+  if (isNewsQuery) {
+    try {
+      const [newsRows] = await pool.query("SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC");
+      if (newsRows.length === 0) {
+        await tgApi("sendMessage", { chat_id: chatId, text: "ምንም ዜና አልተለቀቀም። / No news posted yet." });
+      } else {
+        let newsMsg = `📰 ሁሉም የኢንጅባራ ዩኒቨርሲቲ ዜናዎች (${newsRows.length}):\n\n`;
+        newsRows.forEach((n, i) => {
+          newsMsg += `${i + 1}. ${n.title}\n${n.content}\n(በ ${n.created_by_code || "Admin"} | ${n.created_at || ""})\n\n`;
+        });
+        const chunks = newsMsg.match(/[\s\S]{1,4000}/g) || [newsMsg];
+        for (const chunk of chunks) {
+          await tgApi("sendMessage", { chat_id: chatId, text: chunk });
+        }
+      }
+      return;
+    } catch (err) {
+      console.error("Telegram news error:", err);
+    }
+  }
+
+  const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
+  if (isStudentIdOnly) {
+    try {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: text }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        let reply = `ሰላም ${data.student.full_name}!\n\n📚 ሁሉም ውጤቶችህ:\n\n`;
+        if (data.grades.length > 0) {
+          data.grades.forEach((g) => {
+            reply += `📖 ${g.course_code}:\n   መሀል: ${g.mid} | ስራ: ${g.assignment} | ፍጻሜ: ${g.final}\n\n`;
+          });
+        } else {
+          reply += "ምንም ውጤት አልተመዘገበም።";
+        }
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot grade lookup error:", err);
+    }
+  }
+
+  const parts = text.split(/\s+/);
+  if (parts.length === 2) {
+    const courseCode = parts[0];
+    const studentId = parts[1];
+    try {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId, course_code: courseCode }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        let reply = `ሰላም ${data.student.full_name}!\n\n📚 የ ${courseCode} ውጤት:\n\n`;
+        data.grades.forEach((g) => {
+          reply += `📖 ${g.course_code}:\n   መሀል: ${g.mid} | ስራ: ${g.assignment} | ፍጻሜ: ${g.final}\n`;
+        });
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ ወይም የኮርስ ኮድ አልተገኘም።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot course grade error:", err);
+    }
+  }
+
+  try {
+    const res = await fetch(API_BASE + "/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" }),
+    });
+    const data = await res.json();
+    await tgApi("sendMessage", { chat_id: chatId, text: data.reply || "ምንም መልስ አልተገኘም።" });
+  } catch (err) {
+    console.error("Bot AI error:", err);
+    await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል።" });
+  }
+}
+
+async function startPolling() {
+  console.log("🤖 Telegram Bot polling started...");
+  while (true) {
+    try {
+      const data = await tgApi("getUpdates", { offset: lastUpdateId + 1, timeout: 25 });
+      if (data.ok && data.result) {
+        for (const upd of data.result) {
+          lastUpdateId = upd.update_id;
+          await handleUpdate(upd);
+        }
+      }
+    } catch (err) {
+      console.error("Polling error:", err);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
+
+// Self-Ping Keep Alive
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || "https://ethio-uni-backend.onrender.com";
+setInterval(async () => {
+  try {
+    const res = await fetch(`${RENDER_EXTERNAL_URL}/api/health`);
+    console.log(`🔁 Self-ping status: ${res.status}`);
+  } catch (err) {
+    console.error("Self-ping failed:", err.message);
+  }
+}, 10 * 60 * 1000);
+
+
+// ================= AI CHAT (TEXT) =================
+app.post("/api/ai/chat", async (req, res) => {
+  try {
+    const { message, userRole, userName } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+    if (!apiKey) return res.status(500).json({ error: "Gemini API key is missing." });
+
+    let dbContext = "";
+    try {
+      const [news] = await pool.query(
+        "SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC"
+      );
+      const newsText = news
+        .map((n, i) => `[News ${i + 1}] ${n.title} (${n.created_at || ""}): ${n.content}`)
+        .join("\n");
+      dbContext = `All INU News (${news.length} total):\n${news.length > 0 ? newsText : "No news yet."}`;
+    } catch (dbErr) {
+      console.error("Could not fetch DB context:", dbErr);
+    }
+
+    const isAmharic = /[\u1200-\u137F]/.test(message);
+    const langInstruction = isAmharic
+      ? "The user asked in Amharic. Respond ONLY in clear Amharic."
+      : "The user asked in English. Respond ONLY in clear English.";
+
+    const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
+Current user: ${userName || "Guest"} (Role: ${userRole || "Student"}).
+${langInstruction}
+
+${dbContext}
+
+Answer accurately about Injibara University, INU Hub, exams, grades, campus life, and Telegram bot (@INU_STU_BOT).`;
+
+    const prompt = `${systemPrompt}\n\nUser Question: ${message}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const geminiRes = await fetch(geminiUrl, {
+      signal: controller.signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.7 },
+      }),
+    });
+
+    clearTimeout(timeoutId);
+    const geminiData = await geminiRes.json();
+
+    if (!geminiRes.ok) {
+      console.error("Gemini API error:", geminiData);
+      return res.status(500).json({ error: "Gemini API returned an error." });
+    }
+
+    const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
+    res.json({ reply });
+  } catch (err) {
+    console.error("AI chat error:", err);
+    res.status(500).json({ error: "AI chat failed: " + err.message });
+  }
+});
+
+// ================= VOICE CHAT (AUDIO -> GEMINI) =================
+app.post("/api/ai/voice-chat", async (req, res) => {
+  try {
+    const { audioBase64, mimeType, userRole, userName } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+    if (!apiKey) return res.status(500).json({ error: "Gemini API key is missing." });
+    if (!audioBase64) return res.status(400).json({ error: "Audio data is required." });
+
+    let cleanMime = String(mimeType || "audio/webm").split(";")[0].trim();
+    if (!cleanMime) cleanMime = "audio/webm";
+
+    let dbContext = "";
+    try {
+      const [news] = await pool.query(
+        "SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC"
+      );
+      const newsText = news
+        .map((n, i) => `[News ${i + 1}] ${n.title} (${n.created_at || ""}): ${n.content}`)
+        .join("\n");
+      dbContext = `All INU News (${news.length} total):\n${news.length > 0 ? newsText : "No news yet."}`;
+    } catch (e) {}
+
+    const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
+User: ${userName || "Guest"} (Role: ${userRole || "Student"}).
+${dbContext}
+Listen to the voice message and reply in the same language (Amharic or English).`;
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const body = {
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: systemPrompt },
+            {
+              inline_data: {
+                mime_type: cleanMime,
+                data: audioBase64
+              }
+            }
+          ]
+        }
+      ],
+      generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const geminiRes = await fetch(geminiUrl, {
+      signal: controller.signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    clearTimeout(timeoutId);
+    const geminiData = await geminiRes.json();
+
+    if (!geminiRes.ok) {
+      console.error("Gemini voice error:", geminiData);
+      return res.status(500).json({
+        error: "Gemini API error: " + (geminiData?.error?.message || "Unknown error")
+      });
+    }
+
+    const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
+    res.json({ reply });
+  } catch (err) {
+    console.error("Voice chat error:", err);
+    res.status(500).json({ error: "Voice chat failed: " + err.message });
+  }
+});
+
+// ================= TELEGRAM BOT =================
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const API_BASE = process.env.API_BASE || "https://ethio-uni-backend.onrender.com/api";
+let lastUpdateId = 0;
+
+async function tgApi(method, payload) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    return res.json();
+  } catch (err) {
+    console.error("Telegram API error:", err);
+    return { ok: false };
+  }
+}
+
+async function handleUpdate(update) {
+  const msg = update.message;
+  if (!msg || !msg.chat || !msg.text) return;
+  const chatId = msg.chat.id;
+  const text = msg.text.trim();
+
+  if (text === "/start") {
+    await tgApi("sendMessage", {
+      chat_id: chatId,
+      text:
+        "እንኳን ደህና መጡ ወደ INU Hub Telegram Bot!\nWelcome to INU Hub Telegram Bot!\n\n" +
+        "1. የተማሪ መታወቂያዎን ብቻ ይላኩ (ለምሳሌ: INU1600702) — ሁሉንም ውጤቶችዎን ያገኛሉ።\n" +
+        "   Send your Student ID only (e.g., INU1600702) to get all your grades.\n" +
+        "2. የኮርስ ኮድ እና መታወቂያ ይላኩ (ለምሳሌ: ITec3056 INU1600702) — የተወሰነ ኮርስ ውጤት።\n" +
+        "3. ስለ ዜና ለማየት 'news' ወይም 'ዜና' ይላኩ።\n" +
+        "4. ማንኛውንም ጥያቄ በአማርኛ ወይም English ይጠይቁ — AI ረዳቱ ይመልሳል።",
+    });
+    return;
+  }
+
+  await tgApi("sendChatAction", { chat_id: chatId, action: "typing" });
+
+  const lowerText = text.toLowerCase();
+  const isNewsQuery = lowerText.includes("news") || text.includes("ዜና") || lowerText.includes("announcement") || text.includes("ማስታወቂያ");
+
+  if (isNewsQuery) {
+    try {
+      const [newsRows] = await pool.query("SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC");
+      if (newsRows.length === 0) {
+        await tgApi("sendMessage", { chat_id: chatId, text: "ምንም ዜና አልተለቀቀም። / No news posted yet." });
+      } else {
+        let newsMsg = `📰 ሁሉም የኢንጅባራ ዩኒቨርሲቲ ዜናዎች (${newsRows.length}):\n\n`;
+        newsRows.forEach((n, i) => {
+          newsMsg += `${i + 1}. ${n.title}\n${n.content}\n(በ ${n.created_by_code || "Admin"} | ${n.created_at || ""})\n\n`;
+        });
+        const chunks = newsMsg.match(/[\s\S]{1,4000}/g) || [newsMsg];
+        for (const chunk of chunks) {
+          await tgApi("sendMessage", { chat_id: chatId, text: chunk });
+        }
+      }
+      return;
+    } catch (err) {
+      console.error("Telegram news error:", err);
+    }
+  }
+
+  const isStudentIdOnly = /^[a-zA-Z0-9]+$/.test(text) && !text.includes(" ");
+  if (isStudentIdOnly) {
+    try {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: text }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        let reply = `ሰላም ${data.student.full_name}!\n\n📚 ሁሉም ውጤቶችህ:\n\n`;
+        if (data.grades.length > 0) {
+          data.grades.forEach((g) => {
+            reply += `📖 ${g.course_code}:\n   መሀል: ${g.mid} | ስራ: ${g.assignment} | ፍጻሜ: ${g.final}\n\n`;
+          });
+        } else {
+          reply += "ምንም ውጤት አልተመዘገበም።";
+        }
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ አልተገኘም።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot grade lookup error:", err);
+    }
+  }
+
+  const parts = text.split(/\s+/);
+  if (parts.length === 2) {
+    const courseCode = parts[0];
+    const studentId = parts[1];
+    try {
+      const res = await fetch(API_BASE + "/telegram/student-grades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId, course_code: courseCode }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        let reply = `ሰላም ${data.student.full_name}!\n\n📚 የ ${courseCode} ውጤት:\n\n`;
+        data.grades.forEach((g) => {
+          reply += `📖 ${g.course_code}:\n   መሀል: ${g.mid} | ስራ: ${g.assignment} | ፍጻሜ: ${g.final}\n`;
+        });
+        await tgApi("sendMessage", { chat_id: chatId, text: reply });
+        return;
+      } else {
+        await tgApi("sendMessage", { chat_id: chatId, text: "የተማሪ መታወቂያ ወይም የኮርስ ኮድ አልተገኘም።" });
+        return;
+      }
+    } catch (err) {
+      console.error("Bot course grade error:", err);
+    }
+  }
+
+  try {
+    const res = await fetch(API_BASE + "/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, userRole: "student", userName: "Telegram User" }),
+    });
+    const data = await res.json();
+    await tgApi("sendMessage", { chat_id: chatId, text: data.reply || "ምንም መልስ አልተገኘም።" });
+  } catch (err) {
+    console.error("Bot AI error:", err);
+    await tgApi("sendMessage", { chat_id: chatId, text: "ስህተት ተፈጥሯል።" });
+  }
+}
+
+async function startPolling() {
+  console.log("🤖 Telegram Bot polling started...");
+  while (true) {
+    try {
+      const data = await tgApi("getUpdates", { offset: lastUpdateId + 1, timeout: 25 });
+      if (data.ok && data.result) {
+        for (const upd of data.result) {
+          lastUpdateId = upd.update_id;
+          await handleUpdate(upd);
+        }
+      }
+    } catch (err) {
+      console.error("Polling error:", err);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
+
+// Self-Ping Keep Alive
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || "https://ethio-uni-backend.onrender.com";
+setInterval(async () => {
+  try {
+    const res = await fetch(`${RENDER_EXTERNAL_URL}/api/health`);
+    console.log(`🔁 Self-ping status: ${res.status}`);
+  } catch (err) {
+    console.error("Self-ping failed:", err.message);
+  }
+}, 10 * 60 * 1000);
+
 // ================= START SERVER =================
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
+
+
 
 
 
