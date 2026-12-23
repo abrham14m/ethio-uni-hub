@@ -419,8 +419,87 @@ setInterval(async () => {
 
 
 
+
+// ================= VOICE CHAT (AUDIO -> GEMINI) =================
+app.post("/api/ai/voice-chat", async (req, res) => {
+  try {
+    const { audioBase64, mimeType, userRole, userName } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+    if (!apiKey) return res.status(500).json({ error: "Gemini API key is missing." });
+    if (!audioBase64) return res.status(400).json({ error: "Audio data is required." });
+
+    let cleanMime = String(mimeType || "audio/webm").split(";")[0].trim();
+    if (!cleanMime) cleanMime = "audio/webm";
+
+    let dbContext = "";
+    try {
+      const [news] = await pool.query(
+        "SELECT title, content, created_by_code, created_at FROM news ORDER BY created_at DESC"
+      );
+      const newsText = news
+        .map((n, i) => `[News ${i + 1}] ${n.title} (${n.created_at || ""}): ${n.content}`)
+        .join("\n");
+      dbContext = `All INU News (${news.length} total):\n${news.length > 0 ? newsText : "No news yet."}`;
+    } catch (e) {}
+
+    const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
+User: ${userName || "Guest"} (Role: ${userRole || "Student"}).
+${dbContext}
+Listen to the voice message and reply in the same language (Amharic or English).`;
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const body = {
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: systemPrompt },
+            {
+              inline_data: {
+                mime_type: cleanMime,
+                data: audioBase64
+              }
+            }
+          ]
+        }
+      ],
+      generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const geminiRes = await fetch(geminiUrl, {
+      signal: controller.signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    clearTimeout(timeoutId);
+    const geminiData = await geminiRes.json();
+
+    if (!geminiRes.ok) {
+      console.error("Gemini voice error:", geminiData);
+      return res.status(500).json({
+        error: "Gemini API error: " + (geminiData?.error?.message || "Unknown error")
+      });
+    }
+
+    const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
+    res.json({ reply });
+  } catch (err) {
+    console.error("Voice chat error:", err);
+    res.status(500).json({ error: "Voice chat failed: " + err.message });
+  }
+});
+
 // ================= START SERVER =================
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
