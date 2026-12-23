@@ -1052,22 +1052,21 @@ app.post("/api/ai/voice-chat", async (req, res) => {
     if (!apiKey) return res.status(500).json({ error: "Gemini API key is missing." });
     if (!audioBase64) return res.status(400).json({ error: "Audio data is required." });
 
+    // የ MIME ቅርጽ ማስተካከል
+    let cleanMime = String(mimeType || "audio/webm").split(";")[0].trim();
+    if (cleanMime === "audio/webm") cleanMime = "audio/webm";
+
     let dbContext = "";
     try {
-      const [news] = await pool.query("SELECT title, content, created_by_code FROM news ORDER BY created_at DESC LIMIT 3");
-      const newsText = news.map((n, i) => `[News ${i + 1}]\nTitle: ${n.title}\nContent: ${n.content}`).join("\n");
-      dbContext = `Latest Injibara University News:\n${news.length > 0 ? newsText : "No news posted yet."}`;
+      const [news] = await pool.query("SELECT title, content FROM news ORDER BY created_at DESC LIMIT 3");
+      const newsText = news.map((n, i) => `[News ${i + 1}] ${n.title}: ${n.content}`).join("\n");
+      dbContext = `Latest INU News:\n${news.length > 0 ? newsText : "No news yet."}`;
     } catch (e) {}
 
     const systemPrompt = `You are the official AI Assistant for Injibara University (INU).
-Current User: ${userName || "Guest"} (Role: ${userRole || "Student"}).
-Latest News Context:
+User: ${userName || "Guest"} (Role: ${userRole || "Student"}).
 ${dbContext}
-
-Listen to the user's voice message carefully.
-- If the user speaks in Amharic, reply in Amharic.
-- If the user speaks in English, reply in English.
-Answer accurately about Injibara University, INU Hub, exams, grades, and campus life.`;
+Listen to the voice message and reply in the same language (Amharic or English).`;
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
@@ -1079,7 +1078,7 @@ Answer accurately about Injibara University, INU Hub, exams, grades, and campus 
             { text: systemPrompt },
             {
               inline_data: {
-                mime_type: mimeType || "audio/webm",
+                mime_type: cleanMime,
                 data: audioBase64
               }
             }
@@ -1090,7 +1089,7 @@ Answer accurately about Injibara University, INU Hub, exams, grades, and campus 
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     const geminiRes = await fetch(geminiUrl, {
       signal: controller.signal,
@@ -1104,7 +1103,9 @@ Answer accurately about Injibara University, INU Hub, exams, grades, and campus 
 
     if (!geminiRes.ok) {
       console.error("Gemini voice error:", geminiData);
-      return res.status(500).json({ error: "Gemini API returned an error." });
+      return res.status(500).json({ 
+        error: "Gemini API error: " + (geminiData?.error?.message || "Unknown error") 
+      });
     }
 
     const reply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate a response.";
@@ -1114,3 +1115,4 @@ Answer accurately about Injibara University, INU Hub, exams, grades, and campus 
     res.status(500).json({ error: "Voice chat failed: " + err.message });
   }
 });
+

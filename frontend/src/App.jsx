@@ -259,7 +259,7 @@ function App() {
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4" });
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
@@ -301,31 +301,36 @@ function App() {
       const reader = new FileReader();
       reader.readAsDataURL(audioBlob);
       reader.onloadend = async () => {
-        const base64Audio = reader.result.split(",")[1];
+        try {
+          const base64Audio = reader.result.split(",")[1];
 
-        const userMessage = { role: "user", message: "🎤 [Voice Message]" };
-        setAiChat(prev => [...prev, userMessage]);
+          const userMessage = { role: "user", message: "🎤 [Voice Message]" };
+          setAiChat(prev => [...prev, userMessage]);
 
-        const data = await apiFetch("/api/ai/voice-chat", {
-          method: "POST",
-          body: JSON.stringify({
-            audioBase64: base64Audio,
-            mimeType: audioBlob.type || "audio/webm",
-            userRole: user.role,
-            userName: user.full_name
-          })
-        });
+          const data = await apiFetch("/api/ai/voice-chat", {
+            method: "POST",
+            body: JSON.stringify({
+              audioBase64: base64Audio,
+              mimeType: audioBlob.type || "audio/webm",
+              userRole: user.role,
+              userName: user.full_name
+            })
+          });
 
-        const aiResponse = { role: "ai", message: data.reply };
-        setAiChat(prev => [...prev, aiResponse]);
-        speakText(data.reply);
+          const aiResponse = { role: "ai", message: data.reply };
+          setAiChat(prev => [...prev, aiResponse]);
+          speakText(data.reply);
 
-        setAudioBlob(null);
-        setAudioPreviewUrl("");
+          setAudioBlob(null);
+          setAudioPreviewUrl("");
+        } catch (err) {
+          console.error("Voice send error:", err);
+          alert("ድምጽ መላክ አልተቻለም: " + err.message);
+        }
       };
     } catch (err) {
-      console.error("Send voice error:", err);
-      alert("ድምጽ መላክ አልተቻለም: " + err.message);
+      console.error("FileReader error:", err);
+      alert("ድምጽ ማንበብ አልተቻለም: " + err.message);
     }
   };
   const startListening = () => {
@@ -1920,6 +1925,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
