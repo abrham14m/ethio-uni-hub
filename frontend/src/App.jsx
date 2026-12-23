@@ -1355,14 +1355,21 @@ function App() {
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '500px', margin: '30px auto' }}>
                 <h3 style={{ color: '#facc15' }}>Edit Your Profile</h3>
                 <form onSubmit={handleUpdateProfile} className="admin-form">
-                  <input type="text" placeholder="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} required />
-                  <div style={{ position: 'relative', width: '100%' }}>
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    required
+                  />
+
+                  <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
                     <input
                       type={showProfilePassword ? "text" : "password"}
                       placeholder="New Password (leave blank to keep)"
                       value={profilePassword}
                       onChange={(e) => setProfilePassword(e.target.value)}
-                      style={{ width: '100%', paddingRight: '45px' }}
+                      style={{ width: '100%', paddingRight: '48px', boxSizing: 'border-box' }}
                     />
                     <button
                       type="button"
@@ -1375,12 +1382,18 @@ function App() {
                         background: 'transparent',
                         border: 'none',
                         cursor: 'pointer',
-                        fontSize: '18px'
+                        fontSize: '18px',
+                        padding: '0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 10
                       }}
                     >
                       {showProfilePassword ? "👁️" : "🙈"}
                     </button>
                   </div>
+
                   <button type="submit" className="btn-admin">Update Profile</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>Cancel</button>
                 </form>
@@ -1951,6 +1964,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
