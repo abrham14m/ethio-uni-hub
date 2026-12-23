@@ -1,7 +1,8 @@
 ﻿require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");`r`nconst crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const mysql = require("mysql2/promise");
 
 const app = express();
@@ -1194,6 +1195,7 @@ Listen to the voice message and reply in the same language (Amharic or English).
     res.status(500).json({ error: "Voice chat failed: " + err.message });
   }
 });
+
 
 
 
