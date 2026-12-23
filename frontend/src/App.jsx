@@ -17,6 +17,11 @@ function App() {
   const [aiChat, setAiChat] = useState([]);
   const [aiQuestion, setAiQuestion] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioBlob, setAudioBlob] = useState(null);
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState("");
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const recognitionRef = useRef(null);
@@ -246,6 +251,83 @@ function App() {
   };
 
   // ================= VOICE (SPEECH TO TEXT & TEXT TO SPEECH) =================
+  // ================= AUDIO RECORDING (MediaRecorder) =================
+  const startRecording = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return alert("ይህ ብራውዘር ድምጽ መቅረጽ አይደግፍም።");
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        setAudioBlob(blob);
+        const url = URL.createObjectURL(blob);
+        setAudioPreviewUrl(url);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error("Recording error:", err);
+      alert("ድምጽ መቅረጽ አልተቻለም: " + err.message);
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const sendVoiceMessage = async () => {
+    if (!audioBlob) {
+      return alert("እባክዎ መጀመሪያ ድምጽ ይቅረጹ!");
+    }
+
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = async () => {
+        const base64Audio = reader.result.split(",")[1];
+
+        const userMessage = { role: "user", message: "🎤 [Voice Message]" };
+        setAiChat(prev => [...prev, userMessage]);
+
+        const data = await apiFetch("/api/ai/voice-chat", {
+          method: "POST",
+          body: JSON.stringify({
+            audioBase64: base64Audio,
+            mimeType: audioBlob.type || "audio/webm",
+            userRole: user.role,
+            userName: user.full_name
+          })
+        });
+
+        const aiResponse = { role: "ai", message: data.reply };
+        setAiChat(prev => [...prev, aiResponse]);
+        speakText(data.reply);
+
+        setAudioBlob(null);
+        setAudioPreviewUrl("");
+      };
+    } catch (err) {
+      console.error("Send voice error:", err);
+      alert("ድምጽ መላክ አልተቻለም: " + err.message);
+    }
+  };
   const startListening = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -947,20 +1029,32 @@ function App() {
                   <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
                     <button
                       type="button"
-                      onClick={isListening ? stopListening : startListening}
+                      onClick={isRecording ? stopRecording : startRecording}
                       style={{
-                        background: isListening ? '#dc2626' : '#0284c7',
+                        background: isRecording ? '#dc2626' : '#0284c7',
                         color: '#fff',
                         border: 'none',
                         padding: '10px 16px',
                         borderRadius: '8px',
                         cursor: 'pointer',
                         fontWeight: 'bold',
-                        animation: isListening ? 'pulse 1s infinite' : 'none'
+                        animation: isRecording ? 'pulse 1s infinite' : 'none'
                       }}
                     >
-                      {isListening ? "⏹️ ማዳመጥ አቁም" : "🎤 በድምጽ ጠይቅ"}
+                      {isRecording ? "⏹️ ቀረጻ አቁም" : "🎤 ድምጽ ቅረጽ"}
                     </button>
+                    {audioPreviewUrl && !isRecording && (
+                      <>
+                        <audio controls src={audioPreviewUrl} style={{ height: '40px' }} />
+                        <button
+                          type="button"
+                          onClick={sendVoiceMessage}
+                          style={{ background: '#16a34a', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
+                        >
+                          📤 ላክ
+                        </button>
+                      </>
+                    )}
                     {isSpeaking && (
                       <button
                         type="button"
@@ -1826,6 +1920,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
