@@ -252,10 +252,32 @@ function App() {
       return alert("ይህ ብራውዘር የድምጽ መልእክት አይደግፍም። እባክዎ Chrome ወይም Edge ይጠቀሙ።");
     }
 
+    // የማይክ ፈቃድ መኖሩን ማረጋገጥ
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(() => {
+          // ፈቃድ ተሰጥቷል - መቀረጽ ጀምር
+          startRecognition(SpeechRecognition);
+        })
+        .catch((err) => {
+          console.error("Mic permission error:", err);
+          if (err.name === "NotAllowedError") {
+            alert("ማይክሮፎን ፈቃድ አልተሰጠም! እባክዎ ብራውዘሩ ማይክ እንዲጠቀም ፈቃድ ይስጡ።");
+          } else {
+            alert("ማይክሮፎን ስህተት: " + err.message);
+          }
+        });
+    } else {
+      startRecognition(SpeechRecognition);
+    }
+  };
+
+  const startRecognition = (SpeechRecognition) => {
     const recognition = new SpeechRecognition();
-    recognition.lang = "am-ET"; // አማርኛ (English ከፈለጉ "en-US")
+    recognition.lang = "am-ET";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
+    recognition.continuous = false;
 
     recognition.onstart = () => setIsListening(true);
     recognition.onend = () => setIsListening(false);
@@ -268,7 +290,15 @@ function App() {
     recognition.onerror = (event) => {
       console.error("Speech recognition error:", event.error);
       setIsListening(false);
-      alert("የድምጽ መልእክት ስህተት: " + event.error);
+      if (event.error === "not-allowed") {
+        alert("ማይክሮፎን ፈቃድ አልተሰጠም! እባክዎ ብራውዘሩ ማይክ እንዲጠቀም ፈቃድ ይስጡ።");
+      } else if (event.error === "no-speech") {
+        alert("ድምጽ አልተሰማም። እባክዎ እንደገና ይሞክሩ።");
+      } else if (event.error === "network") {
+        alert("የኔትወርክ ስህተት። እባክዎ ኢንተርኔትዎን ያረጋግጡ።");
+      } else {
+        alert("የድምጽ መልእክት ስህተት: " + event.error);
+      }
     };
 
     recognitionRef.current = recognition;
@@ -317,7 +347,7 @@ function App() {
 
     try {
       const data = await apiFetch("/api/ai/chat", { method: "POST", body: JSON.stringify({ message: userMessage.message, userRole: user.role, userName: user.full_name }) });
-      const aiResponse = { role: "ai", message: data.reply }; speakText(data.reply);
+      const aiResponse = { role: "ai", message: data.reply }; speakText(data.reply); speakText(data.reply);
       setAiChat((prev) => [...prev, aiResponse]);
       try {
         await apiFetch("/api/student/save-chat", { method: "POST", body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message }) });
@@ -1796,6 +1826,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
