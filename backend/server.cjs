@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || "inu_secret_2026";
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
@@ -1115,4 +1115,5 @@ Listen to the voice message and reply in the same language (Amharic or English).
     res.status(500).json({ error: "Voice chat failed: " + err.message });
   }
 });
+
 
