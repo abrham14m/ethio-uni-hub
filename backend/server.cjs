@@ -1,7 +1,7 @@
 ﻿require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
+const jwt = require("jsonwebtoken");`r`nconst crypto = require("crypto");
 const mysql = require("mysql2/promise");
 
 const app = express();
@@ -22,6 +22,47 @@ const pool = mysql.createPool({
   ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
 });
 
+
+// ================= SINGLE ACTIVE SESSION HELPERS =================
+function hashToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+async function deactivateOldSessions(userId) {
+  try {
+    await pool.query("UPDATE active_sessions SET is_active = 0 WHERE user_id = ?", [userId]);
+  } catch (err) {
+    console.error("Deactivate sessions error:", err);
+  }
+}
+
+async function saveActiveSession(userId, token, deviceInfo, ipAddress) {
+  try {
+    const tokenHash = hashToken(token);
+    await pool.query(
+      `INSERT INTO active_sessions (user_id, token_hash, device_info, ip_address, is_active)
+       VALUES (?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), device_info = VALUES(device_info), ip_address = VALUES(ip_address), is_active = 1, last_active = CURRENT_TIMESTAMP`,
+      [userId, tokenHash, deviceInfo || null, ipAddress || null]
+    );
+  } catch (err) {
+    console.error("Save session error:", err);
+  }
+}
+
+async function isTokenActive(userId, token) {
+  try {
+    const tokenHash = hashToken(token);
+    const [rows] = await pool.query(
+      "SELECT session_id FROM active_sessions WHERE user_id = ? AND token_hash = ? AND is_active = 1 LIMIT 1",
+      [userId, tokenHash]
+    );
+    return rows.length > 0;
+  } catch (err) {
+    console.error("Check session error:", err);
+    return false;
+  }
+}
 // 1. የጤና ማረጋገጫ
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
@@ -43,6 +84,9 @@ app.post("/api/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials." });
     }
 
+    // የቆየውን ሴሽን ማብቃት (አንድ ተጠቃሚ አንድ ጊዜ ብቻ)
+    await deactivateOldSessions(user.user_id);
+
     const token = jwt.sign(
       {
         id: user.user_id,
@@ -53,12 +97,47 @@ app.post("/api/login", async (req, res) => {
       JWT_SECRET
     );
 
+    const deviceInfo = req.headers["user-agent"] || "Unknown Device";
+    const ipAddress = req.ip || req.connection?.remoteAddress || "Unknown IP";
+
+    await saveActiveSession(user.user_id, token, deviceInfo, ipAddress);
+
     res.json({ token, user });
   } catch (err) {
     console.error("Login error:", err);
     res.status(500).json({ error: "Login failed: " + err.message });
   }
 });
+
+// ================= AUTH MIDDLEWARE (SINGLE SESSION CHECK) =================
+async function verifyActiveSession(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "No token provided." });
+    }
+
+    const token = authHeader.split(" ")[1];
+    let decoded;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+      return res.status(401).json({ error: "Invalid or expired token." });
+    }
+
+    const active = await isTokenActive(decoded.id, token);
+    if (!active) {
+      return res.status(401).json({ error: "Session expired or logged in from another device. Please login again." });
+    }
+
+    req.user = decoded;
+    req.token = token;
+    next();
+  } catch (err) {
+    console.error("Auth middleware error:", err);
+    res.status(500).json({ error: "Auth check failed." });
+  }
+}
 // 3. AI Chat
 app.post("/api/ai/chat", async (req, res) => {
   try {
@@ -409,7 +488,7 @@ app.post("/api/teacher/create-exam", async (req, res) => {
   }
 });
 
-app.post("/api/student/start-exam", async (req, res) => {
+app.post("/api/student/start-exam", verifyActiveSession, async (req, res) => {
   try {
     const { student_id, course_code, verification_code } = req.body;
     if (!student_id || !course_code || !verification_code) {
@@ -489,7 +568,7 @@ app.post("/api/student/start-exam", async (req, res) => {
   }
 });
 
-app.post("/api/student/submit-exam", async (req, res) => {
+app.post("/api/student/submit-exam", verifyActiveSession, async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
     if (!student_id || !exam_id) {
@@ -1115,5 +1194,9 @@ Listen to the voice message and reply in the same language (Amharic or English).
     res.status(500).json({ error: "Voice chat failed: " + err.message });
   }
 });
+
+
+
+
 
 

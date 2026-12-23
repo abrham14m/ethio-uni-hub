@@ -227,7 +227,14 @@ function App() {
     setError("");
     setLoading(true);
     try {
-      const data = await apiFetch("/api/login", { method: "POST", body: JSON.stringify({ institution_id: id, password }) });
+      localStorage.removeItem("ethio_uni_token");
+      localStorage.removeItem("ethio_uni_user");
+
+      const data = await apiFetch("/api/login", {
+        method: "POST",
+        body: JSON.stringify({ institution_id: id, password })
+      });
+
       if (data.token) {
         localStorage.setItem("ethio_uni_token", data.token);
         localStorage.setItem("ethio_uni_user", JSON.stringify(data.user));
@@ -238,9 +245,16 @@ function App() {
         fetchCoursesList();
         fetchChatHistory(data.user.user_id);
         if (data.user.role === "dean" && data.user.college_id) fetchDepartments(data.user.college_id);
-        if (data.user.role === "teacher") { fetchTeacherStudents(data.user.institution_id); fetchTeacherCourses(data.user.institution_id); }
+        if (data.user.role === "teacher") {
+          fetchTeacherStudents(data.user.institution_id);
+          fetchTeacherCourses(data.user.institution_id);
+        }
       }
-    } catch (err) { setError(err.message || "Invalid credentials"); } finally { setLoading(false); }
+    } catch (err) {
+      setError(err.message || "Invalid credentials");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogout = () => {
@@ -613,7 +627,7 @@ function App() {
       });
       alert(res.message || "ፈተናው በተሳካ ሁኔታ ተፈጥሯል!");
       setExamCode(""); setExamCourse(""); setExamBatch(""); setExamSemester(""); setExamQuestionsText(""); setActiveForm("");
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
   const handleStartExam = async (e) => {
@@ -644,7 +658,7 @@ function App() {
         setActiveForm("takeExam");
       }
     } catch (err) {
-      alert("ስህተት: " + err.message);
+      if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message);
     }
   };
 
@@ -656,7 +670,7 @@ function App() {
       });
       alert("ፈተናው በተሳካ ሁኔታ ጨርሷል!");
       setActiveExam(null); setStudentAnswers({}); setActiveForm("");
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
   const fetchStudentsByBatch = async (batch, semester) => {
@@ -681,7 +695,7 @@ function App() {
     try {
       const data = await apiFetch(`/api/student/grades?student_id=${user.institution_id}`);
       setStudentGradesList(data.grades || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
   
@@ -727,14 +741,14 @@ function App() {
     try {
       const data = await apiFetch(`/api/teacher/my-exams?teacher_id=${user.institution_id}`);
       setTeacherExams(data.exams || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
   const fetchExamResults = async (examId) => {
     try {
       const data = await apiFetch(`/api/teacher/exam-results?exam_id=${examId}`);
       setExamResults(data.results || []);
-    } catch (err) { alert("ስህተት: " + err.message); }
+    } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
   return (
@@ -1965,6 +1979,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
