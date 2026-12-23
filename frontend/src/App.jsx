@@ -998,6 +998,7 @@ function App() {
                       <button className="dash-action-btn" onClick={() => setActiveForm("examVerification")}>Online Exam</button>
                       <button className="dash-action-btn" onClick={() => { setActiveForm("viewMyGrades"); fetchStudentGrades(); }}>My Grades</button>
                       <button className="dash-action-btn" onClick={() => window.open("https://t.me/inu_info_bot", "_blank")}>Telegram Link</button>
+                      <button className="dash-action-btn" onClick={() => setActiveForm("editProfile")}>Edit Profile</button>
                     </>
                   )}
                 </div>
@@ -1925,6 +1926,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
