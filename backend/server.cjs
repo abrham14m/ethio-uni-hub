@@ -468,11 +468,55 @@ setInterval(async () => {
   }
 }, 10 * 60 * 1000);
 
+
+// ================= TELEGRAM STUDENT GRADES API =================
+app.post("/api/telegram/student-grades", async (req, res) => {
+  try {
+    const { student_id, course_code } = req.body;
+    if (!student_id) return res.status(400).json({ error: "Student ID is required." });
+
+    const cleanId = String(student_id).trim();
+
+    const [users] = await pool.query(
+      "SELECT user_id, full_name, institution_id FROM users WHERE institution_id = ? AND role = 'student' LIMIT 1",
+      [cleanId]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({ success: false, error: "Student not found." });
+    }
+
+    let query = "SELECT course_code, mid, assignment, final FROM grades WHERE student_id = ?";
+    let params = [cleanId];
+
+    if (course_code && String(course_code).trim() !== "") {
+      query += " AND LOWER(TRIM(course_code)) = LOWER(?)";
+      params.push(String(course_code).trim());
+    }
+
+    const [grades] = await pool.query(query, params);
+
+    if (grades.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: "No grades found for this student/course.",
+        student: users[0]
+      });
+    }
+
+    res.json({ success: true, student: users[0], grades });
+  } catch (err) {
+    console.error("Telegram student grades error:", err);
+    res.status(500).json({ error: "Failed to fetch student grades: " + err.message });
+  }
+});
+
 // ================= START SERVER =================
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
 
 
 
