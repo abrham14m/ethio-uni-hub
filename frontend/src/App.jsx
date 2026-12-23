@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { apiFetch } from "./api";
 import "./App.css";
 
@@ -16,6 +16,10 @@ function App() {
   // AI Chat
   const [aiChat, setAiChat] = useState([]);
   const [aiQuestion, setAiQuestion] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const recognitionRef = useRef(null);
 
   // Forms State
   const [deanName, setDeanName] = useState("");
@@ -241,6 +245,65 @@ function App() {
     setShowActions(false);
   };
 
+  // ================= VOICE (SPEECH TO TEXT & TEXT TO SPEECH) =================
+  const startListening = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      return alert("ይህ ብራውዘር የድምጽ መልእክት አይደግፍም። እባክዎ Chrome ወይም Edge ይጠቀሙ።");
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "am-ET"; // አማርኛ (English ከፈለጉ "en-US")
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      setAiQuestion(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      console.error("Speech recognition error:", event.error);
+      setIsListening(false);
+      alert("የድምጽ መልእክት ስህተት: " + event.error);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    }
+  };
+
+  const speakText = (text) => {
+    if (!voiceEnabled || !text) return;
+    if (!window.speechSynthesis) return;
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = /[\u1200-\u137F]/.test(text) ? "am-ET" : "en-US";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+  };
   const handleAskAI = async (e) => {
     e.preventDefault();
     if (!aiQuestion.trim()) return;
@@ -254,7 +317,7 @@ function App() {
 
     try {
       const data = await apiFetch("/api/ai/chat", { method: "POST", body: JSON.stringify({ message: userMessage.message, userRole: user.role, userName: user.full_name }) });
-      const aiResponse = { role: "ai", message: data.reply };
+      const aiResponse = { role: "ai", message: data.reply }; speakText(data.reply);
       setAiChat((prev) => [...prev, aiResponse]);
       try {
         await apiFetch("/api/student/save-chat", { method: "POST", body: JSON.stringify({ student_id: user.user_id, role: "ai", message: aiResponse.message }) });
@@ -826,10 +889,20 @@ function App() {
 
             {activeForm === "aiChat" && (
               <div className="admin-card" style={{ marginTop: '30px', maxWidth: '700px', margin: '30px auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
                   <h3 style={{ color: '#facc15', margin: 0 }}>AI ረዳት</h3>
-                  <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>ቻት አጽዳ</button>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={() => { setVoiceEnabled(!voiceEnabled); if (voiceEnabled) stopSpeaking(); }}
+                      style={{ background: voiceEnabled ? '#16a34a' : '#64748b', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}
+                    >
+                      {voiceEnabled ? "🔊 ድምጽ በርቷል" : "🔇 ድምጽ ጠፍቷል"}
+                    </button>
+                    <button type="button" onClick={handleClearChat} style={{ background: '#dc2626', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>ቻት አጽዳ</button>
+                  </div>
                 </div>
+
                 <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '20px', padding: '15px', background: 'rgba(0,0,0,0.3)', borderRadius: '10px' }}>
                   {aiChat.map((msg, i) => (
                     <div key={i} style={{ marginBottom: '15px', textAlign: msg.role === 'user' ? 'right' : 'left' }}>
@@ -839,8 +912,43 @@ function App() {
                     </div>
                   ))}
                 </div>
+
                 <form onSubmit={handleAskAI} className="admin-form">
-                  <textarea placeholder="ጥያቄህን ጻፍ..." value={aiQuestion} onChange={handleTextareaChange} required rows={1} style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }} />
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={isListening ? stopListening : startListening}
+                      style={{
+                        background: isListening ? '#dc2626' : '#0284c7',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '10px 16px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontWeight: 'bold',
+                        animation: isListening ? 'pulse 1s infinite' : 'none'
+                      }}
+                    >
+                      {isListening ? "⏹️ ማዳመጥ አቁም" : "🎤 በድምጽ ጠይቅ"}
+                    </button>
+                    {isSpeaking && (
+                      <button
+                        type="button"
+                        onClick={stopSpeaking}
+                        style={{ background: '#f59e0b', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
+                      >
+                        🔇 ንግግር አቁም
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    placeholder="ጥያቄህን ጻፍ ወይም 🎤 በድምጽ ጠይቅ..."
+                    value={aiQuestion}
+                    onChange={handleTextareaChange}
+                    required
+                    rows={1}
+                    style={{ resize: 'none', overflow: 'hidden', minHeight: '50px', maxHeight: '150px', width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #1e3a5f', background: 'rgba(11, 31, 58, 0.8)', color: '#fff', fontSize: '15px', fontFamily: 'inherit' }}
+                  />
                   <button type="submit" className="btn-admin" style={{ marginTop: '10px' }}>ላክ</button>
                   <button type="button" className="btn-admin" style={{ background: '#dc2626' }} onClick={() => setActiveForm("")}>ዝጋ</button>
                 </form>
@@ -1688,6 +1796,9 @@ function App() {
 }
 
 export default App;
+
+
+
 
 
 

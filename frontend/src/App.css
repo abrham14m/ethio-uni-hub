@@ -906,3 +906,10 @@ td {
     font-size: 14px !important;
   }
 }
+
+/* ================= VOICE LISTENING PULSE ================= */
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+  70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
