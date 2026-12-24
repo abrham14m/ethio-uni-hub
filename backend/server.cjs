@@ -868,7 +868,7 @@ app.post("/api/teacher/create-exam", async (req, res) => {
 // ================= STUDENT: START EXAM =================
 app.post("/api/student/start-exam", async (req, res) => {
   try {
-    const { student_id, course_code, verification_code } = req.body;
+    const { student_id, course_code, verification_code, device_id } = req.body;
     if (!student_id || !course_code || !verification_code) {
       return res.status(400).json({ error: "Student ID, Course Code, and Verification Code are required." });
     }
@@ -876,7 +876,7 @@ app.post("/api/student/start-exam", async (req, res) => {
     const cleanStudentId = String(student_id).trim();
     const cleanCourse = String(course_code).trim();
     const cleanCode = String(verification_code).trim();
-    const deviceFingerprint = getDeviceFingerprint(req);
+    const cleanDeviceId = String(device_id || req.headers["user-agent"] || "unknown").trim();
 
     const [users] = await pool.query(
       "SELECT batch, semester FROM users WHERE institution_id = ? LIMIT 1",
@@ -919,7 +919,7 @@ app.post("/api/student/start-exam", async (req, res) => {
     );
 
     if (existingSession.length > 0) {
-      if (existingSession[0].is_active === 1 && existingSession[0].device_fingerprint !== deviceFingerprint) {
+      if (existingSession[0].is_active === 1 && existingSession[0].device_fingerprint !== cleanDeviceId) {
         return res.status(403).json({
           success: false,
           error: "You are already taking this exam on another device. Please continue on the original device."
@@ -927,12 +927,12 @@ app.post("/api/student/start-exam", async (req, res) => {
       }
       await pool.query(
         "UPDATE exam_sessions SET device_fingerprint = ?, is_active = 1, started_at = CURRENT_TIMESTAMP WHERE student_id = ? AND exam_id = ?",
-        [deviceFingerprint, cleanStudentId, examData.exam_id]
+        [cleanDeviceId, cleanStudentId, examData.exam_id]
       );
     } else {
       await pool.query(
         "INSERT INTO exam_sessions (student_id, exam_id, device_fingerprint, is_active) VALUES (?, ?, ?, 1)",
-        [cleanStudentId, examData.exam_id, deviceFingerprint]
+        [cleanStudentId, examData.exam_id, cleanDeviceId]
       );
     }
 
@@ -970,21 +970,21 @@ app.post("/api/student/start-exam", async (req, res) => {
 // ================= STUDENT: SUBMIT EXAM =================
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
-    const { student_id, exam_id, answers } = req.body;
+    const { student_id, exam_id, answers, device_id } = req.body;
     if (!student_id || !exam_id) {
       return res.status(400).json({ error: "Student ID and Exam ID are required." });
     }
 
     const cleanStudentId = String(student_id).trim();
     const cleanExamId = Number(exam_id);
-    const deviceFingerprint = getDeviceFingerprint(req);
+    const cleanDeviceId = String(device_id || req.headers["user-agent"] || "unknown").trim();
 
     // ዲቫይስ ማረጋገጥ
     const [sessionRows] = await pool.query(
       "SELECT device_fingerprint FROM exam_sessions WHERE student_id = ? AND exam_id = ? AND is_active = 1 LIMIT 1",
       [cleanStudentId, cleanExamId]
     );
-    if (sessionRows.length > 0 && sessionRows[0].device_fingerprint !== deviceFingerprint) {
+    if (sessionRows.length > 0 && sessionRows[0].device_fingerprint !== cleanDeviceId) {
       return res.status(403).json({ error: "This exam session is active on another device." });
     }
 
@@ -1097,6 +1097,7 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
 
 
 

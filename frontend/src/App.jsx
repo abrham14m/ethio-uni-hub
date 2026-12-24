@@ -630,6 +630,14 @@ function App() {
     } catch (err) { if (err.message && (err.message.includes("Session expired") || err.message.includes("logged in from another device") || err.message.includes("Invalid or expired token"))) { alert("ክፍለ-ጊዜዎ አልፏል ወይም በሌላ ዲቫይስ ገብተዋል። እባክዎ እንደገና ይግቡ።"); localStorage.clear(); window.location.reload(); return; } alert("ስህተት: " + err.message); }
   };
 
+  const getOrCreateDeviceId = () => {
+    let deviceId = localStorage.getItem("inu_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now();
+      localStorage.setItem("inu_device_id", deviceId);
+    }
+    return deviceId;
+  };
   const handleStartExam = async (e) => {
     e.preventDefault();
     try {
@@ -1979,6 +1987,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
