@@ -511,11 +511,49 @@ app.post("/api/telegram/student-grades", async (req, res) => {
   }
 });
 
+
+// ================= TEACHER: STUDENTS BY BATCH =================
+app.get("/api/teacher/students-by-batch", async (req, res) => {
+  try {
+    const { batch, semester, teacher_id, dept_id } = req.query;
+    if (!batch) return res.json({ students: [] });
+
+    let query = "SELECT user_id, full_name, institution_id, batch, semester, dept_id FROM users WHERE role = 'student' AND batch = ?";
+    let params = [String(batch).trim()];
+
+    if (teacher_id) {
+      const [teacherRows] = await pool.query(
+        "SELECT dept_id FROM users WHERE institution_id = ? LIMIT 1",
+        [String(teacher_id).trim()]
+      );
+      if (teacherRows.length > 0 && teacherRows[0].dept_id) {
+        query += " AND dept_id = ?";
+        params.push(teacherRows[0].dept_id);
+      }
+    } else if (dept_id) {
+      query += " AND dept_id = ?";
+      params.push(Number(dept_id));
+    }
+
+    if (semester && String(semester).trim() !== "") {
+      query += " AND semester = ?";
+      params.push(String(semester).trim());
+    }
+
+    const [rows] = await pool.query(query, params);
+    res.json({ students: rows || [] });
+  } catch (err) {
+    console.error("students-by-batch error:", err);
+    res.status(500).json({ error: "Failed to fetch students: " + err.message });
+  }
+});
+
 // ================= START SERVER =================
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
 
 
 
