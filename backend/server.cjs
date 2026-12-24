@@ -64,6 +64,14 @@ async function isTokenActive(userId, token) {
     return false;
   }
 }
+
+// ================= EXAM DEVICE FINGERPRINT =================
+function getDeviceFingerprint(req) {
+  const userAgent = req.headers["user-agent"] || "unknown";
+  const ip = req.ip || req.connection?.remoteAddress || "unknown";
+  const acceptLang = req.headers["accept-language"] || "";
+  return crypto.createHash("sha256").update(`${userAgent}|${ip}|${acceptLang}`).digest("hex");
+}
 // 1. የጤና ማረጋገጫ
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
@@ -864,11 +872,16 @@ app.post("/api/student/start-exam", async (req, res) => {
     if (!student_id || !course_code || !verification_code) {
       return res.status(400).json({ error: "Student ID, Course Code, and Verification Code are required." });
     }
+
     const cleanStudentId = String(student_id).trim();
     const cleanCourse = String(course_code).trim();
     const cleanCode = String(verification_code).trim();
+    const deviceFingerprint = getDeviceFingerprint(req);
 
-    const [users] = await pool.query("SELECT batch, semester FROM users WHERE institution_id = ? LIMIT 1", [cleanStudentId]);
+    const [users] = await pool.query(
+      "SELECT batch, semester FROM users WHERE institution_id = ? LIMIT 1",
+      [cleanStudentId]
+    );
     if (users.length === 0) return res.status(404).json({ error: "Student not found." });
 
     const studentBatch = (users[0].batch || "").trim();
@@ -884,14 +897,52 @@ app.post("/api/student/start-exam", async (req, res) => {
       [cleanCourse, cleanCode, studentBatch, studentSemester]
     );
 
-    if (rows.length === 0) return res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
+    if (rows.length === 0) {
+      return res.status(401).json({ success: false, error: "Invalid code, batch, or semester mismatch." });
+    }
 
     const examData = rows[0];
-    const [alreadyTaken] = await pool.query("SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1", [cleanStudentId, examData.exam_id]);
-    if (alreadyTaken.length > 0) return res.status(409).json({ success: false, error: "You have already taken this exam. Retaking is not allowed." });
 
+    // 1. ድጋሚ መፈተን መከልከል
+    const [alreadyTaken] = await pool.query(
+      "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
+      [cleanStudentId, examData.exam_id]
+    );
+    if (alreadyTaken.length > 0) {
+      return res.status(409).json({ success: false, error: "You have already taken this exam. Retaking is not allowed." });
+    }
+
+    // 2. ተማሪው በሌላ ዲቫይስ እየፈተነ መሆኑን ማረጋገጥ
+    const [existingSession] = await pool.query(
+      "SELECT device_fingerprint, is_active FROM exam_sessions WHERE student_id = ? AND exam_id = ? LIMIT 1",
+      [cleanStudentId, examData.exam_id]
+    );
+
+    if (existingSession.length > 0) {
+      if (existingSession[0].is_active === 1 && existingSession[0].device_fingerprint !== deviceFingerprint) {
+        return res.status(403).json({
+          success: false,
+          error: "You are already taking this exam on another device. Please continue on the original device."
+        });
+      }
+      await pool.query(
+        "UPDATE exam_sessions SET device_fingerprint = ?, is_active = 1, started_at = CURRENT_TIMESTAMP WHERE student_id = ? AND exam_id = ?",
+        [deviceFingerprint, cleanStudentId, examData.exam_id]
+      );
+    } else {
+      await pool.query(
+        "INSERT INTO exam_sessions (student_id, exam_id, device_fingerprint, is_active) VALUES (?, ?, ?, 1)",
+        [cleanStudentId, examData.exam_id, deviceFingerprint]
+      );
+    }
+
+    // ጥያቄዎችን በትክክል ማውጣት
     let rawQuestions = [];
-    try { rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions; } catch (e) { rawQuestions = [String(examData.questions)]; }
+    try {
+      rawQuestions = typeof examData.questions === "string" ? JSON.parse(examData.questions) : examData.questions;
+    } catch (e) {
+      rawQuestions = [String(examData.questions)];
+    }
 
     const groupedQuestions = [];
     let currentQuestion = "";
@@ -910,25 +961,59 @@ app.post("/api/student/start-exam", async (req, res) => {
 
     examData.questions = groupedQuestions;
     return res.json({ success: true, exam: examData });
-  } catch (err) { res.status(500).json({ error: "Failed to start exam: " + err.message }); }
+  } catch (err) {
+    console.error("Start exam error:", err);
+    res.status(500).json({ error: "Failed to start exam: " + err.message });
+  }
 });
 
 // ================= STUDENT: SUBMIT EXAM =================
 app.post("/api/student/submit-exam", async (req, res) => {
   try {
     const { student_id, exam_id, answers } = req.body;
-    if (!student_id || !exam_id) return res.status(400).json({ error: "Student ID and Exam ID are required." });
+    if (!student_id || !exam_id) {
+      return res.status(400).json({ error: "Student ID and Exam ID are required." });
+    }
 
     const cleanStudentId = String(student_id).trim();
     const cleanExamId = Number(exam_id);
+    const deviceFingerprint = getDeviceFingerprint(req);
 
-    const [existing] = await pool.query("SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1", [cleanStudentId, cleanExamId]);
-    if (existing.length > 0) return res.status(409).json({ error: "You have already submitted this exam." });
+    // ዲቫይስ ማረጋገጥ
+    const [sessionRows] = await pool.query(
+      "SELECT device_fingerprint FROM exam_sessions WHERE student_id = ? AND exam_id = ? AND is_active = 1 LIMIT 1",
+      [cleanStudentId, cleanExamId]
+    );
+    if (sessionRows.length > 0 && sessionRows[0].device_fingerprint !== deviceFingerprint) {
+      return res.status(403).json({ error: "This exam session is active on another device." });
+    }
 
-    await pool.query("INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)", [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]);
+    // ድጋሚ መፈተን መከልከል
+    const [existing] = await pool.query(
+      "SELECT result_id FROM exam_results WHERE student_id = ? AND exam_id = ? LIMIT 1",
+      [cleanStudentId, cleanExamId]
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "You have already submitted this exam." });
+    }
+
+    await pool.query(
+      "INSERT INTO exam_results (student_id, exam_id, answers) VALUES (?, ?, ?)",
+      [cleanStudentId, cleanExamId, JSON.stringify(answers || {})]
+    );
+
+    // ሴሽኑን ማብቃት
+    await pool.query(
+      "UPDATE exam_sessions SET is_active = 0 WHERE student_id = ? AND exam_id = ?",
+      [cleanStudentId, cleanExamId]
+    );
+
     res.json({ message: "Exam submitted successfully!" });
   } catch (err) {
-    if (err.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "You have already submitted this exam." });
+    console.error("Submit exam error:", err);
+    if (err.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ error: "You have already submitted this exam." });
+    }
     res.status(500).json({ error: "Failed to submit exam: " + err.message });
   }
 });
@@ -1012,6 +1097,9 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   startPolling();
 });
+
+
+
 
 
 
